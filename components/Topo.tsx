@@ -1,0 +1,29 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { supabase } from "@/lib/supabase";
+import type { Perfil } from "@/lib/tipos";
+
+export default function Topo({ perfil }: { perfil: Perfil | null }) {
+  const caminho = usePathname();
+  const gestora = perfil?.papel === "gestora";
+  const link = (href: string, texto: string) => (
+    <Link href={href} className={caminho === href ? "ativo" : ""}>{texto}</Link>
+  );
+  return (
+    <header className="topo">
+      <span className="marca">Setor de Apoio</span>
+      <nav>
+        {link("/", gestora ? "Quadro geral" : "Meus processos")}
+        {gestora && link("/painel", "Painel da gestora")}
+        {gestora && link("/equipe", "Equipe")}
+      </nav>
+      {perfil && (
+        <div className="usuario">
+          <span>{perfil.nome} {gestora && "(gestora)"}</span>
+          <button onClick={() => supabase().auth.signOut()}>Sair</button>
+        </div>
+      )}
+    </header>
+  );
+}
