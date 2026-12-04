@@ -79,9 +79,15 @@ export default function Equipe() {
           A pessoa aparece aqui como colaboradora e vê só os próprios processos.
         </div>
         {erro && <div className="erro">{erro}</div>}
+        {equipe.some((p) => !p.ativo) && (
+          <div className="aviso perigo">
+            <b>Aguardando aprovação:</b> {equipe.filter((p) => !p.ativo).map((p) => `${p.nome} (${p.email})`).join("; ")}.
+            Confira se a pessoa é mesmo do setor e clique em <b>Aprovar</b> na linha dela. Se não reconhecer, deixe sem aprovar.
+          </div>
+        )}
         <div className="tabela-rolagem">
           <table>
-            <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Ativo</th></tr></thead>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Acesso liberado</th></tr></thead>
             <tbody>
               {equipe.map((p) => (
                 <tr key={p.id}>
@@ -96,8 +102,13 @@ export default function Equipe() {
                     </select>
                   </td>
                   <td>
-                    <input type="checkbox" style={{ width: "auto" }} checked={p.ativo} disabled={p.id === perfil.id}
-                      onChange={(e) => atualizar(p.id, { ativo: e.target.checked })} />
+                    {p.ativo ? (
+                      <input type="checkbox" style={{ width: "auto" }} checked disabled={p.id === perfil.id}
+                        title="Desmarque para bloquear o acesso desta pessoa"
+                        onChange={(e) => atualizar(p.id, { ativo: e.target.checked })} />
+                    ) : (
+                      <button className="primario" onClick={() => atualizar(p.id, { ativo: true })}>Aprovar</button>
+                    )}
                   </td>
                 </tr>
               ))}

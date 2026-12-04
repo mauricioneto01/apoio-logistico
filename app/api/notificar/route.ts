@@ -6,6 +6,17 @@ export const runtime = "nodejs";
 const URL_PADRAO = "https://qxngisywvjflafjkdihu.supabase.co";
 const CHAVE_PUBLICA_PADRAO = "sb_publishable_NXy_yhtjD3UxI8pcLfCcLQ_Xfyj9LZJ";
 
+// Limite simples por pessoa (10 avisos a cada 10 minutos) para ninguém lotar a caixa do gestor.
+const historicoEnvios = new Map<string, number[]>();
+function dentroDoLimite(uid: string) {
+  const agora = Date.now();
+  const recentes = (historicoEnvios.get(uid) ?? []).filter((t) => agora - t < 10 * 60_000);
+  if (recentes.length >= 10) { historicoEnvios.set(uid, recentes); return false; }
+  recentes.push(agora);
+  historicoEnvios.set(uid, recentes);
+  return true;
+}
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
 
 export async function POST(req: Request) {
@@ -20,6 +31,8 @@ export async function POST(req: Request) {
   );
   const { data: u } = await db.auth.getUser(token);
   if (!u.user) return NextResponse.json({ erro: "sessão inválida" }, { status: 401 });
+
+  if (!dentroDoLimite(u.user.id)) return NextResponse.json({ enviado: false, motivo: "limite de avisos" }, { status: 429 });
 
   const corpo = (await req.json().catch(() => ({}))) as { processoId?: string; titulo?: string; acao?: string };
   const acao = String(corpo.acao ?? "").slice(0, 300);

@@ -31,6 +31,8 @@ export function useSessao() {
             ? `Não foi possível carregar seu perfil: ${error.message}`
             : `Seu usuário (${data.user.email}) entrou, mas não tem perfil cadastrado no sistema. Peça à gestora para cadastrar.`
         );
+      } else if ((p as Perfil).ativo === false) {
+        setErro("Cadastro recebido. Seu acesso ainda precisa ser liberado pelo gestor do setor. Quando for liberado, é só entrar de novo.");
       } else {
         setPerfil(p as Perfil);
       }

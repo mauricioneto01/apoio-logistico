@@ -71,7 +71,7 @@ export default function Painel() {
         p.data_recebimento_final, p.data_envio_prestador, p.prazo_entrega, p.data_conclusao].map(formatarData),
       p.resultado_revisao ?? "", p.valor ?? "", diasDesde(p.etapa_alterada_em),
     ]);
-    const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+    const csv = [cab, ...linhas].map((l) => l.map((c) => { const t = String(c); return `"${(/^[=+\-@\t\r]/.test(t) ? "'" + t : t).replace(/"/g, '""')}"`; }).join(";")).join("\n");
     const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url; a.download = `processos-${new Date().toISOString().slice(0, 10)}.csv`; a.click();

@@ -90,7 +90,7 @@ export default function Normas() {
               <h3>{n.titulo} <span className="etiqueta cinza" style={{ marginLeft: 6 }}>{n.categoria}</span></h3>
               {n.resumo && <p>{n.resumo}</p>}
               <div className="linha">
-                {n.link && <a href={n.link} target="_blank" rel="noopener noreferrer">Abrir documento oficial ↗</a>}
+                {n.link && /^https?:\/\//i.test(n.link) && <a href={n.link} target="_blank" rel="noopener noreferrer">Abrir documento oficial ↗</a>}
                 <span className="espaco" />
                 {ehGestora && <>
                   <button onClick={() => setForm({ id: n.id, titulo: n.titulo, categoria: n.categoria, resumo: n.resumo ?? "", link: n.link ?? "" })}>Editar</button>
@@ -119,7 +119,7 @@ export default function Normas() {
               </div>
               <div>
                 <label>Link do documento (PDF ou página oficial)</label>
-                <input type="url" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://..." />
+                <input type="url" pattern="https?://.*" value={form.link} onChange={(e) => setForm({ ...form, link: e.target.value })} placeholder="https://..." />
               </div>
               <div style={{ gridColumn: "1 / -1" }}>
                 <label>Resumo (o que o colega precisa saber)</label>
