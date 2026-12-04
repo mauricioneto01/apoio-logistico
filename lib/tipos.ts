@@ -104,59 +104,32 @@ export const ETAPAS: DefEtapa[] = [
   {
     id: "elaboracao", nome: "Em elaboração", curto: "Elaboração",
     descricao: "Preencher ETP e/ou FD e incluir os respectivos orçamentos.",
-    checklist: [
-      { id: "docs_preenchidos", texto: "Documentos (ETP e/ou FD) preenchidos" },
-      { id: "orcamentos_incluidos", texto: "Orçamentos incluídos" },
-    ],
+    checklist: [],
   },
   {
     id: "analise_licitacao", nome: "Em análise na Licitação", curto: "Análise Licitação",
     descricao: "Processo enviado por e-mail ao setor de Licitação, com Doriellen e Aline em cópia. Aguardando a análise.",
-    checklist: [
-      { id: "email_licitacao", texto: "Enviado por e-mail ao setor de Licitação" },
-      { id: "copia_doriellen_aline", texto: "Doriellen e Aline em cópia no e-mail" },
-    ],
+    checklist: [],
   },
   {
     id: "ajustes", nome: "Ajustes solicitados", curto: "Ajustes",
     descricao: "A Licitação pediu ajustes na redação ou no conteúdo. Corrigir e reenviar para análise.",
-    checklist: [
-      { id: "ajustes_feitos", texto: "Correções indicadas pela Licitação realizadas" },
-      { id: "reenviado", texto: "Documentos reenviados para análise" },
-    ],
+    checklist: [],
   },
   {
     id: "assinaturas", nome: "Coleta de assinaturas", curto: "Assinaturas",
     descricao: "Licitação aprovou. Recolher as assinaturas pelo Autentique: os links vão primeiro para a Doriellen, que confere e encaminha à Aline ou ao Jordani.",
-    checklist: [
-      { id: "autentique_criado", texto: "Documentos enviados para assinatura no Autentique" },
-      { id: "links_doriellen", texto: "Links encaminhados primeiro à Doriellen" },
-      { id: "doriellen_conferiu", texto: "Doriellen conferiu e encaminhou (Aline / Jordani)" },
-      { id: "assinaturas_ok", texto: "Todas as assinaturas concluídas" },
-    ],
+    checklist: [],
   },
   {
     id: "aguardando_formalizacao", nome: "Aguardando formalização", curto: "Aguard. formalização",
     descricao: "Documentos assinados devolvidos à Licitação. Aguardando o contrato, termo aditivo ou ordem de compra assinado.",
-    checklist: [
-      { id: "email_mesmo_analista", texto: "E-mail ao mesmo analista da Licitação que pediu as assinaturas" },
-      { id: "anexou_assinados", texto: "ETP e/ou FD assinados anexados" },
-      { id: "anexou_orcamentos", texto: "Orçamentos atualizados e demais documentos anexados" },
-      { id: "copia_doriellen", texto: "Doriellen em cópia no e-mail" },
-      { id: "recebeu_final", texto: "Recebido o documento final assinado (contrato, aditivo ou OC)" },
-    ],
+    checklist: [],
   },
   {
     id: "providencias", nome: "Providências finais", curto: "Providências",
     descricao: "Arquivar os documentos e encaminhar ao prestador de serviços.",
-    checklist: [
-      { id: "salvo_pasta", texto: "Documentos salvos na pasta digital do processo" },
-      { id: "enviado_prestador", texto: "Documento assinado enviado ao prestador (agendar entrega / serviço)" },
-      { id: "oc_pasta_contrato", texto: "OC salva na pasta digital do contrato vigente", so: "Ordem de Compra" },
-      { id: "oc_impressa", texto: "OC impressa", so: "Ordem de Compra" },
-      { id: "oc_escaninho", texto: "Via impressa colocada no escaninho de acompanhamento", so: "Ordem de Compra" },
-      { id: "oc_postit", texto: "Post-it com data de envio e prazo de entrega", so: "Ordem de Compra" },
-    ],
+    checklist: [],
   },
   {
     id: "concluido", nome: "Finalizado", curto: "Finalizado",
@@ -222,9 +195,10 @@ export function estadoItem(p: Pick<Processo, "checklist">, chave: string): Estad
   return { status: "pendente", data: null };
 }
 
+/** Progresso do checklist montado pela pessoa no processo. */
 export function progressoChecklist(p: Processo) {
-  const itens = itensChecklist(p);
-  const feitos = itens.filter((i) => estadoItem(p, `${p.etapa}.${i.id}`).status === "finalizado").length;
+  const itens = extras(p);
+  const feitos = itens.filter((i) => estadoItem(p, `extra.${i.id}`).status === "finalizado").length;
   return { feitos, total: itens.length };
 }
 

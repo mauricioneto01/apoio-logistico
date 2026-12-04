@@ -170,7 +170,7 @@ export default function Quadro() {
                         {p.analista_licitacao && <span>Licitação: {p.analista_licitacao}</span>}
                         {p.data_envio_licitacao && <span>Enviado à Licitação: {formatarData(p.data_envio_licitacao)}</span>}
                         {p.prazo_entrega && p.etapa !== "concluido" && <span>Prazo de entrega: {formatarData(p.prazo_entrega)}</span>}
-                        {prog.total > 0 && <span className="progresso">✔ {prog.feitos}/{prog.total} da etapa</span>}
+                        {prog.total > 0 && <span className="progresso">✔ checklist {prog.feitos}/{prog.total}</span>}
                       </div>
                     </article>
                   );

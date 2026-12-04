@@ -161,7 +161,7 @@ export default function Painel() {
           {parados.length === 0 ? <p className="suave">Nenhum processo parado. 👍</p> : (
             <div className="tabela-rolagem">
               <table>
-                <thead><tr><th>Processo</th><th>Responsável</th><th>Etapa</th><th>Parado há</th><th>Checklist da etapa</th><th>Analista Licitação</th></tr></thead>
+                <thead><tr><th>Processo</th><th>Responsável</th><th>Etapa</th><th>Parado há</th><th>Checklist</th><th>Analista Licitação</th></tr></thead>
                 <tbody>
                   {parados.map((p) => (
                     <tr key={p.id} className="parado">

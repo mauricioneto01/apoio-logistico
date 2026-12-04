@@ -344,7 +344,7 @@ export default function DetalheProcesso() {
 
             <section className="caixa">
               <h2>Checklist do processo</h2>
-              <p className="suave" style={{ marginTop: -6 }}>Marque a caixinha quando concluir. A data entra sozinha e pode ser alterada.</p>
+              <p className="suave" style={{ marginTop: -6 }}>Adicione os itens que você precisa acompanhar. Marque a caixinha quando concluir: a data entra sozinha e pode ser alterada.</p>
               {ETAPAS.filter((e) => itensDaEtapa(e.id, proc.documento_final).length > 0).map((e) => {
                 const atual = e.id === proc.etapa;
                 return (
@@ -356,8 +356,7 @@ export default function DetalheProcesso() {
                   </div>
                 );
               })}
-              <div className="grupo-checklist">
-                <h3>Itens adicionados por você</h3>
+              <div className="grupo-checklist" style={{ borderTop: 0 }}>
                 {extras(proc).map((x) => (
                   <LinhaChecklist key={x.id} texto={x.texto} chave={`extra.${x.id}`} proc={proc} marcar={marcar}
                     remover={() => removerExtra(x.id)} />
