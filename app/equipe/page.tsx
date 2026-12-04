@@ -6,14 +6,27 @@ import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import type { Perfil } from "@/lib/tipos";
 
+const CAMPOS_EMAIL: [string, string][] = [
+  ["email_licitacao", "E-mail da Licitação"],
+  ["email_doriellen", "E-mail da Doriellen"],
+  ["email_aline", "E-mail da Aline"],
+  ["email_jordani", "E-mail do(a) Jordani"],
+];
+
 export default function Equipe() {
   const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [equipe, setEquipe] = useState<Perfil[]>([]);
   const [erro, setErro] = useState("");
+  const [cfg, setCfg] = useState<Record<string, string>>({});
+  const [msgCfg, setMsgCfg] = useState("");
 
   const carregar = useCallback(async () => {
-    const { data } = await supabase().from("perfis").select("*").order("nome");
+    const [{ data }, c] = await Promise.all([
+      supabase().from("perfis").select("*").order("nome"),
+      supabase().from("configuracoes").select("*"),
+    ]);
     setEquipe((data ?? []) as Perfil[]);
+    setCfg(Object.fromEntries(((c.data ?? []) as { chave: string; valor: string | null }[]).map((x) => [x.chave, x.valor ?? ""])));
   }, []);
   useEffect(() => { if (perfil) carregar(); }, [perfil, carregar]);
 
@@ -22,6 +35,15 @@ export default function Equipe() {
     const { error } = await supabase().from("perfis").update(dados).eq("id", id);
     if (error) setErro(error.message);
     carregar();
+  }
+
+  async function salvarCfg(ev: React.FormEvent) {
+    ev.preventDefault();
+    setErro(""); setMsgCfg("");
+    const linhas = CAMPOS_EMAIL.map(([chave]) => ({ chave, valor: (cfg[chave] ?? "").trim() || null }));
+    const { error } = await supabase().from("configuracoes").upsert(linhas);
+    if (error) return setErro(error.message);
+    setMsgCfg("E-mails salvos.");
   }
 
   if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
@@ -34,9 +56,8 @@ export default function Equipe() {
       <main>
         <h1>Equipe</h1>
         <div className="aviso">
-          Para cadastrar uma nova pessoa: no Supabase, abra <b>Authentication → Users → Add user → Create new user</b>, informe o e-mail,
-          uma senha provisória e marque <b>Auto Confirm User</b>. Ela aparece aqui automaticamente como colaboradora e pode trocar a senha
-          em “Esqueci minha senha” na tela de login.
+          Cada colega cria a própria conta na tela de entrada, em <b>Primeiro acesso</b>, com o e-mail @creci-sc.gov.br.
+          A pessoa aparece aqui como colaboradora e vê só os próprios processos.
         </div>
         {erro && <div className="erro">{erro}</div>}
         <div className="tabela-rolagem">
@@ -64,6 +85,24 @@ export default function Equipe() {
             </tbody>
           </table>
         </div>
+
+        <form className="caixa" style={{ marginTop: 20 }} onSubmit={salvarCfg}>
+          <h2>E-mails usados nos textos prontos</h2>
+          <p className="suave" style={{ marginTop: -6 }}>Usados nos botões de e-mail dos processos: envio à Licitação (Doriellen e Aline em cópia) e devolução dos assinados (Doriellen em cópia).</p>
+          <div className="grade-form">
+            {CAMPOS_EMAIL.map(([chave, rotulo]) => (
+              <div key={chave}>
+                <label>{rotulo}</label>
+                <input type="email" value={cfg[chave] ?? ""} onChange={(e) => setCfg({ ...cfg, [chave]: e.target.value })} />
+              </div>
+            ))}
+          </div>
+          <div className="linha" style={{ marginTop: 12 }}>
+            {msgCfg && <span className="suave">{msgCfg}</span>}
+            <span className="espaco" />
+            <button className="primario">Salvar e-mails</button>
+          </div>
+        </form>
       </main>
     </>
   );

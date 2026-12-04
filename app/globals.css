@@ -148,3 +148,16 @@ tr.parado td { background: var(--alerta-fundo); }
 @media (max-width: 640px) { .item-checklist { grid-template-columns: 1fr 150px; } .item-checklist .marcar { grid-column: 1 / -1; } .item-checklist .concluido { grid-column: 1; } .item-checklist input[type="date"] { grid-column: 2; } }
 .remover-item { border: 0; background: transparent; color: var(--suave); padding: 0 4px; font-size: 13px; }
 .remover-item:hover { color: var(--perigo); }
+
+/* Situação de contratos e orçamentos */
+.sit { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+.sit.ok { background: #dcfff1; color: var(--ok); }
+.sit.atencao { background: #fff7d6; color: #7a5d00; }
+.sit.alerta { background: #fff3e0; color: var(--pendente); }
+.sit.critico, .sit.vencido { background: #ffeceb; color: var(--perigo); }
+.sit.cinza { background: #ebecf0; color: var(--suave); }
+tr.critico td, tr.vencido td { background: #fff6f5; }
+.resumo-orc { display: flex; gap: 18px; flex-wrap: wrap; margin: 10px 0 4px; font-size: 13px; }
+.resumo-orc b { font-size: 15px; }
+.botoes-email { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.aviso.perigo { background: #fff6f5; border-color: var(--perigo); }

@@ -28,7 +28,7 @@ do CRECI/SC, desde a elaboração até o retorno da licitação e a revisão do 
 
 ### 1. Banco de dados (Supabase)
 
-Rode o arquivo `supabase/migrations/0001_schema.sql` no **SQL Editor** do projeto Supabase
+Rode no **SQL Editor** do projeto Supabase, em ordem, os arquivos `supabase/migrations/0001_schema.sql`, `0002_cadastro_institucional.sql` e `0003_contratos_orcamentos_emails.sql` (contratos, orçamentos e e-mails prontos)
 (já aplicado no projeto `mauricioneto01's Project`, id `qxngisywvjflafjkdihu`).
 
 Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up**, para que só

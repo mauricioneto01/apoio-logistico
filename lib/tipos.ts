@@ -30,6 +30,7 @@ export interface Processo {
   /** Chave "etapa.item" → situação do item. (Valores antigos `true` contam como finalizado.) */
   checklist: Record<string, boolean | EstadoItem | ItemExtra[]>;
   analista_licitacao: string | null;
+  email_analista_licitacao?: string | null;
   fornecedor: string | null;
   valor: number | null;
   resultado_revisao: "mantido" | "atualizado" | null;
@@ -237,4 +238,62 @@ export function formatarData(d: string | null) {
 export function formatarValor(v: number | null) {
   if (v == null) return "—";
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// ============ CONTRATOS E ORÇAMENTOS ============
+
+export interface Contrato {
+  id: string;
+  numero: string | null;
+  objeto: string;
+  fornecedor: string | null;
+  responsavel_id: string;
+  data_inicio: string | null;
+  data_fim: string;
+  valor: number | null;
+  observacoes: string | null;
+  processo_renovacao_id: string | null;
+  criado_em: string;
+}
+
+export interface Orcamento {
+  id: string;
+  processo_id: string;
+  fornecedor: string;
+  valor: number;
+  data_orcamento: string | null;
+  data_validade: string | null;
+  observacao: string | null;
+  criado_em: string;
+}
+
+/** Dias de hoje até a data (negativo = já passou). */
+export function diasAte(data: string) {
+  const hoje = new Date(new Date().toLocaleDateString("sv-SE") + "T00:00:00");
+  const alvo = new Date(data.slice(0, 10) + "T00:00:00");
+  return Math.round((alvo.getTime() - hoje.getTime()) / 86_400_000);
+}
+
+/** Avisos de renovação: 90, 60 e 30 dias antes do fim da vigência. */
+export function situacaoContrato(c: Pick<Contrato, "data_fim">) {
+  const d = diasAte(c.data_fim);
+  if (d < 0) return { classe: "vencido", texto: `Vencido há ${-d} dia(s)`, nivel: 4 };
+  if (d <= 30) return { classe: "critico", texto: `Vence em ${d} dia(s)`, nivel: 3 };
+  if (d <= 60) return { classe: "alerta", texto: `Vence em ${d} dias`, nivel: 2 };
+  if (d <= 90) return { classe: "atencao", texto: `Vence em ${d} dias`, nivel: 1 };
+  return { classe: "ok", texto: `${d} dias de vigência`, nivel: 0 };
+}
+
+export function situacaoOrcamento(o: Pick<Orcamento, "data_validade">) {
+  if (!o.data_validade) return { classe: "cinza", texto: "Sem validade" };
+  const d = diasAte(o.data_validade);
+  if (d < 0) return { classe: "vencido", texto: `Vencido há ${-d} dia(s)` };
+  if (d <= 7) return { classe: "alerta", texto: `Vence em ${d} dia(s)` };
+  return { classe: "ok", texto: `Válido até ${formatarData(o.data_validade)}` };
+}
+
+export function somarDias(data: string, dias: number) {
+  const d = new Date(data.slice(0, 10) + "T00:00:00");
+  d.setDate(d.getDate() + dias);
+  return d.toLocaleDateString("sv-SE");
 }

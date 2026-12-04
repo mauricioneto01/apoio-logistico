@@ -8,7 +8,8 @@ import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import {
   ETAPAS, MODALIDADES, DOCUMENTOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
-  progressoChecklist, siglaDocumento, type Etapa, type Perfil, type Processo,
+  progressoChecklist, siglaDocumento, situacaoContrato, situacaoOrcamento,
+  type Contrato, type Etapa, type Perfil, type Processo,
 } from "@/lib/tipos";
 
 export default function Quadro() {
@@ -19,6 +20,8 @@ export default function Quadro() {
   const [erro, setErro] = useState("");
   const [novo, setNovo] = useState(false);
   const [sobre, setSobre] = useState<Etapa | null>(null);
+  const [contratos, setContratos] = useState<Contrato[]>([]);
+  const [orcVencido, setOrcVencido] = useState<Set<string>>(new Set());
 
   const [fPessoa, setFPessoa] = useState("");
   const [fModalidade, setFModalidade] = useState("");
@@ -28,10 +31,15 @@ export default function Quadro() {
   const [fParados, setFParados] = useState(false);
 
   const carregar = useCallback(async () => {
-    const [pr, eq] = await Promise.all([
+    const [pr, eq, ct, oc] = await Promise.all([
       supabase().from("processos").select("*").order("atualizado_em", { ascending: false }),
       supabase().from("perfis").select("*").order("nome"),
+      supabase().from("contratos").select("*").order("data_fim"),
+      supabase().from("orcamentos").select("processo_id, data_validade"),
     ]);
+    setContratos((ct.data ?? []) as Contrato[]);
+    setOrcVencido(new Set(((oc.data ?? []) as { processo_id: string; data_validade: string | null }[])
+      .filter((o) => situacaoOrcamento(o).classe === "vencido").map((o) => o.processo_id)));
     if (pr.error) setErro(pr.error.message);
     setProcessos((pr.data ?? []) as Processo[]);
     setEquipe((eq.data ?? []) as Perfil[]);
@@ -66,6 +74,8 @@ export default function Quadro() {
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
 
   const parados = processos.filter(estaParado).length;
+  const aVencer = contratos.filter((c) => !c.processo_renovacao_id && situacaoContrato(c).nivel > 0);
+  const urgentes = aVencer.filter((c) => situacaoContrato(c).nivel >= 3).length;
 
   return (
     <>
@@ -76,6 +86,14 @@ export default function Quadro() {
           <span className="espaco" />
           <button className="primario" onClick={() => setNovo(true)}>+ Novo processo</button>
         </div>
+
+        {aVencer.length > 0 && (
+          <div className={`aviso ${urgentes ? "perigo" : ""}`}>
+            {aVencer.length} contrato(s) vencendo nos próximos 90 dias sem renovação iniciada
+            {urgentes ? ` (${urgentes} com 30 dias ou menos ou já vencidos)` : ""}.{" "}
+            <Link href="/contratos">Ver contratos</Link>
+          </div>
+        )}
 
         {parados > 0 && (
           <div className="aviso">
@@ -159,6 +177,7 @@ export default function Quadro() {
                         {p.documento_final && <span className="etiqueta cinza">{p.documento_final}</span>}
                         {p.rodadas_ajuste > 0 && <span className="etiqueta pendente">{p.rodadas_ajuste} ajuste(s)</span>}
                         {parado && <span className="etiqueta parado">Parado {diasDesde(p.etapa_alterada_em)}d</span>}
+                        {orcVencido.has(p.id) && p.etapa !== "concluido" && <span className="etiqueta parado">Orçamento vencido</span>}
                       </div>
                       <Link href={`/processos/${p.id}`} className="titulo" onClick={(e) => e.stopPropagation()}>
                         {p.numero ? `${p.numero} · ` : ""}{p.titulo}

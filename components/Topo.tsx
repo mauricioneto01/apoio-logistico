@@ -15,6 +15,7 @@ export default function Topo({ perfil }: { perfil: Perfil | null }) {
       <span className="marca">Setor de Apoio</span>
       <nav>
         {link("/", gestora ? "Quadro geral" : "Meus processos")}
+        {link("/contratos", "Contratos")}
         {gestora && link("/painel", "Painel da gestora")}
         {gestora && link("/equipe", "Equipe")}
       </nav>

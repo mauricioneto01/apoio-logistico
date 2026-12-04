@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import {
   DIAS_PARADO, ETAPAS, MODALIDADES, diasDesde, progressoChecklist, siglaDocumento, estaParado, formatarData, formatarValor, nomeEtapa,
-  type Perfil, type Processo,
+  situacaoContrato, type Contrato, type Perfil, type Processo,
 } from "@/lib/tipos";
 
 type CampoData = "data_orcamento" | "data_envio_licitacao" | "data_aprovacao_licitacao" | "data_devolucao_assinados" | "data_recebimento_final" | "data_conclusao" | "criado_em";
@@ -15,6 +15,7 @@ export default function Painel() {
   const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [processos, setProcessos] = useState<Processo[]>([]);
   const [equipe, setEquipe] = useState<Perfil[]>([]);
+  const [contratos, setContratos] = useState<Contrato[]>([]);
 
   const [fPessoa, setFPessoa] = useState("");
   const [fStatus, setFStatus] = useState("");
@@ -26,10 +27,12 @@ export default function Painel() {
   useEffect(() => {
     if (!perfil) return;
     (async () => {
-      const [pr, eq] = await Promise.all([
+      const [pr, eq, ct] = await Promise.all([
         supabase().from("processos").select("*").order("etapa_alterada_em"),
         supabase().from("perfis").select("*").order("nome"),
+        supabase().from("contratos").select("*").order("data_fim"),
       ]);
+      setContratos((ct.data ?? []) as Contrato[]);
       setProcessos((pr.data ?? []) as Processo[]);
       setEquipe((eq.data ?? []) as Perfil[]);
     })();
@@ -177,6 +180,36 @@ export default function Painel() {
               </table>
             </div>
           )}
+        </section>
+
+        <section className="caixa">
+          <h2>Contratos vencendo nos próximos 90 dias</h2>
+          {(() => {
+            const lista = contratos.filter((c) => situacaoContrato(c).nivel > 0);
+            if (!lista.length) return <p className="suave">Nenhum contrato vencendo nos próximos 90 dias. <Link href="/contratos">Ver contratos</Link></p>;
+            return (
+              <div className="tabela-rolagem">
+                <table>
+                  <thead><tr><th>Contrato</th><th>Fornecedor</th><th>Responsável</th><th>Fim da vigência</th><th>Situação</th><th>Renovação</th></tr></thead>
+                  <tbody>
+                    {lista.map((c) => {
+                      const sit = situacaoContrato(c);
+                      return (
+                        <tr key={c.id} className={sit.classe}>
+                          <td><Link href="/contratos">{c.numero ? `${c.numero} · ` : ""}{c.objeto}</Link></td>
+                          <td>{c.fornecedor ?? "—"}</td>
+                          <td>{nome(c.responsavel_id)}</td>
+                          <td>{formatarData(c.data_fim)}</td>
+                          <td><span className={`sit ${sit.classe}`}>{sit.texto}</span></td>
+                          <td>{c.processo_renovacao_id ? <Link href={`/processos/${c.processo_renovacao_id}`}>Em andamento</Link> : <span className="suave">Não iniciada</span>}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
         </section>
 
         {entregas.length > 0 && (

@@ -8,9 +8,11 @@ import { useSessao } from "@/lib/useSessao";
 import SeletorDocumentos from "@/components/SeletorDocumentos";
 import {
   CATEGORIAS_ANEXO, DOCUMENTOS_FINAIS, ETAPAS, MODALIDADES, assinantes, defEtapa, diasDesde, estaParado,
-  estadoItem, extras, formatarData, itensChecklist, itensDaEtapa, nomeEtapa, proximaEtapa,
-  type Anexo, type EstadoItem, type Etapa, type EventoHistorico, type Perfil, type Processo,
+  estadoItem, extras, formatarData, formatarValor, itensChecklist, itensDaEtapa, nomeEtapa, proximaEtapa,
+  situacaoOrcamento, somarDias,
+  type Anexo, type EstadoItem, type Etapa, type EventoHistorico, type Orcamento, type Perfil, type Processo,
 } from "@/lib/tipos";
+import { emailDevolucaoAssinados, emailParaLicitacao, linkMailto, textoCompleto, type Config, type Email } from "@/lib/email";
 
 function limparNome(nome: string) {
   return nome.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_");
@@ -38,15 +40,25 @@ export default function DetalheProcesso() {
   const [enviando, setEnviando] = useState(false);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
   const [novoItem, setNovoItem] = useState("");
+  const [orcamentos, setOrcamentos] = useState<Orcamento[]>([]);
+  const [cfg, setCfg] = useState<Config>({});
+  const hoje = () => new Date().toLocaleDateString("sv-SE");
+  const orcVazio = () => ({ fornecedor: "", valor: "", data_orcamento: hoje(), data_validade: somarDias(hoje(), 60), observacao: "" });
+  const [novoOrc, setNovoOrc] = useState(orcVazio);
+  const [copiado, setCopiado] = useState("");
 
   const carregar = useCallback(async () => {
     const db = supabase();
-    const [p, a, h, e] = await Promise.all([
+    const [p, a, h, e, o, c] = await Promise.all([
       db.from("processos").select("*").eq("id", id).maybeSingle(),
       db.from("anexos").select("*").eq("processo_id", id).order("criado_em", { ascending: false }),
       db.from("historico").select("*").eq("processo_id", id).order("criado_em", { ascending: false }),
       db.from("perfis").select("*").order("nome"),
+      db.from("orcamentos").select("*").eq("processo_id", id).order("valor"),
+      db.from("configuracoes").select("*"),
     ]);
+    setOrcamentos((o.data ?? []) as Orcamento[]);
+    setCfg(Object.fromEntries(((c.data ?? []) as { chave: string; valor: string | null }[]).map((x) => [x.chave, x.valor ?? ""])));
     if (!p.data) { setNaoEncontrado(true); return; }
     setProc(p.data as Processo);
     setForm(p.data as Processo);
@@ -71,6 +83,7 @@ export default function DetalheProcesso() {
       documento_final: form.documento_final || null,
       fornecedor: form.fornecedor || null,
       analista_licitacao: form.analista_licitacao || null,
+      email_analista_licitacao: form.email_analista_licitacao || null,
       etapa: form.etapa,
       responsavel_id: form.responsavel_id,
       data_orcamento: form.data_orcamento || null,
@@ -117,6 +130,34 @@ export default function DetalheProcesso() {
     const c = { ...(proc.checklist ?? {}), _extras: extras(proc).filter((x) => x.id !== xid) };
     delete (c as Record<string, unknown>)[`extra.${xid}`];
     salvarChecklist(c);
+  }
+
+  async function adicionarOrcamento(ev: React.FormEvent) {
+    ev.preventDefault();
+    setErro("");
+    const { error } = await supabase().from("orcamentos").insert({
+      processo_id: id,
+      fornecedor: novoOrc.fornecedor.trim(),
+      valor: Number(novoOrc.valor),
+      data_orcamento: novoOrc.data_orcamento || null,
+      data_validade: novoOrc.data_validade || null,
+      observacao: novoOrc.observacao.trim() || null,
+    });
+    if (error) return setErro(error.message);
+    setNovoOrc(orcVazio());
+    carregar();
+  }
+
+  async function removerOrcamento(o: Orcamento) {
+    if (!confirm(`Remover o orçamento de ${o.fornecedor}?`)) return;
+    const { error } = await supabase().from("orcamentos").delete().eq("id", o.id);
+    if (error) setErro(error.message);
+    carregar();
+  }
+
+  async function copiar(e: Email, qual: string) {
+    try { await navigator.clipboard.writeText(textoCompleto(e)); setCopiado(qual); setTimeout(() => setCopiado(""), 2500); }
+    catch { setErro("Não foi possível copiar. Use o botão de abrir no e-mail."); }
   }
 
   async function irPara(etapa: Etapa) {
@@ -221,6 +262,33 @@ export default function DetalheProcesso() {
               {proc.etapa === "aguardando_formalizacao" && proc.analista_licitacao && (
                 <div className="assinantes">Devolver ao mesmo analista da Licitação: <b>{proc.analista_licitacao}</b> (Doriellen em cópia).</div>
               )}
+              {(() => {
+                const remetente = perfil.nome;
+                const envio = emailParaLicitacao(proc, orcamentos, anexos, cfg, remetente);
+                const devol = emailDevolucaoAssinados(proc, orcamentos, anexos, cfg, remetente);
+                const mostrarEnvio = ["elaboracao", "ajustes", "analise_licitacao"].includes(proc.etapa);
+                const mostrarDevol = ["assinaturas", "aguardando_formalizacao"].includes(proc.etapa);
+                if (!mostrarEnvio && !mostrarDevol) return null;
+                const faltaCfg = !cfg.email_licitacao;
+                return (
+                  <div className="botoes-email">
+                    {mostrarEnvio && <>
+                      <a className="botao" href={linkMailto(envio)}>✉ E-mail à Licitação{proc.rodadas_ajuste > 0 || proc.etapa === "ajustes" ? " (reenvio)" : ""}</a>
+                      <button type="button" onClick={() => copiar(envio, "envio")}>{copiado === "envio" ? "Copiado!" : "Copiar texto"}</button>
+                    </>}
+                    {mostrarDevol && <>
+                      <a className="botao" href={linkMailto(devol)}>✉ E-mail de devolução dos assinados</a>
+                      <button type="button" onClick={() => copiar(devol, "devol")}>{copiado === "devol" ? "Copiado!" : "Copiar texto"}</button>
+                    </>}
+                    {(faltaCfg || (mostrarDevol && !proc.email_analista_licitacao)) && (
+                      <small className="suave" style={{ width: "100%" }}>
+                        {faltaCfg ? "Os e-mails da Licitação, Doriellen e Aline ainda não foram cadastrados (a gestora preenche em Equipe). " : ""}
+                        {mostrarDevol && !proc.email_analista_licitacao ? "Preencha o e-mail do analista nos dados do processo para a devolução ir direto a ele." : ""}
+                      </small>
+                    )}
+                  </div>
+                );
+              })()}
               <div className="linha" style={{ marginTop: 12 }}>
                 {proc.etapa === "analise_licitacao" && (
                   <button onClick={() => irPara("ajustes")}>Licitação pediu ajustes</button>
@@ -279,6 +347,11 @@ export default function DetalheProcesso() {
                   <label>Analista da Licitação</label>
                   <input value={form.analista_licitacao ?? ""} onChange={(e) => campo("analista_licitacao", e.target.value)}
                     placeholder="Quem analisou e pediu as assinaturas" />
+                </div>
+                <div>
+                  <label>E-mail do analista da Licitação</label>
+                  <input type="email" value={form.email_analista_licitacao ?? ""} onChange={(e) => campo("email_analista_licitacao", e.target.value)}
+                    placeholder="Para devolver os assinados a ele" />
                 </div>
                 <div>
                   <label>Data do orçamento</label>
@@ -366,6 +439,68 @@ export default function DetalheProcesso() {
                   <button disabled={!novoItem.trim()}>+ Adicionar</button>
                 </form>
               </div>
+            </section>
+
+            <section className="caixa">
+              <h2>Orçamentos ({orcamentos.length})</h2>
+              {orcamentos.length > 0 && (() => {
+                const valores = orcamentos.map((o) => Number(o.valor));
+                const menor = orcamentos[valores.indexOf(Math.min(...valores))];
+                const media = valores.reduce((a, b) => a + b, 0) / valores.length;
+                const vencidos = orcamentos.filter((o) => situacaoOrcamento(o).classe === "vencido").length;
+                return <>
+                  <div className="resumo-orc">
+                    <span>Menor valor: <b>{formatarValor(Number(menor.valor))}</b> ({menor.fornecedor})</span>
+                    <span>Média: <b>{formatarValor(media)}</b></span>
+                    {valores.length > 1 && <span>Maior: <b>{formatarValor(Math.max(...valores))}</b></span>}
+                  </div>
+                  {vencidos > 0 && <div className="aviso perigo">{vencidos} orçamento(s) com validade vencida. Peça a atualização antes de devolver à Licitação.</div>}
+                  <div className="tabela-rolagem">
+                    <table>
+                      <thead><tr><th>Fornecedor</th><th>Valor</th><th>Data</th><th>Validade</th><th>Obs.</th><th></th></tr></thead>
+                      <tbody>
+                        {orcamentos.map((o) => {
+                          const sit = situacaoOrcamento(o);
+                          return (
+                            <tr key={o.id}>
+                              <td>{o.fornecedor}{o.id === menor.id && <span className="sit ok" style={{ marginLeft: 6 }}>menor</span>}</td>
+                              <td>{formatarValor(Number(o.valor))}</td>
+                              <td>{formatarData(o.data_orcamento)}</td>
+                              <td><span className={`sit ${sit.classe}`}>{sit.texto}</span></td>
+                              <td>{o.observacao ?? ""}</td>
+                              <td><button className="perigo" onClick={() => removerOrcamento(o)}>Remover</button></td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>;
+              })()}
+              {orcamentos.length === 0 && <p className="suave">Nenhum orçamento cadastrado. Cadastre cada cotação para ver o menor valor, a média e quando vencem.</p>}
+              <form className="grade-form" style={{ marginTop: 12 }} onSubmit={adicionarOrcamento}>
+                <div>
+                  <label>Fornecedor</label>
+                  <input required value={novoOrc.fornecedor} onChange={(e) => setNovoOrc({ ...novoOrc, fornecedor: e.target.value })} />
+                </div>
+                <div>
+                  <label>Valor (R$)</label>
+                  <input required type="number" step="0.01" min="0" value={novoOrc.valor} onChange={(e) => setNovoOrc({ ...novoOrc, valor: e.target.value })} />
+                </div>
+                <div>
+                  <label>Data do orçamento</label>
+                  <input type="date" value={novoOrc.data_orcamento}
+                    onChange={(e) => setNovoOrc({ ...novoOrc, data_orcamento: e.target.value, data_validade: e.target.value ? somarDias(e.target.value, 60) : novoOrc.data_validade })} />
+                </div>
+                <div>
+                  <label>Válido até (padrão: 60 dias)</label>
+                  <input type="date" value={novoOrc.data_validade} onChange={(e) => setNovoOrc({ ...novoOrc, data_validade: e.target.value })} />
+                </div>
+                <div style={{ gridColumn: "1 / -1" }} className="linha">
+                  <input style={{ flex: 1 }} placeholder="Observação (opcional)" value={novoOrc.observacao} onChange={(e) => setNovoOrc({ ...novoOrc, observacao: e.target.value })} />
+                  <button disabled={!novoOrc.fornecedor.trim() || !novoOrc.valor}>+ Adicionar orçamento</button>
+                </div>
+              </form>
             </section>
 
             <section className="caixa">
