@@ -7,8 +7,8 @@ import NovoProcesso from "@/components/NovoProcesso";
 import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import {
-  ETAPAS, TIPOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
-  type Etapa, type Perfil, type Processo,
+  ETAPAS, MODALIDADES, DOCUMENTOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
+  progressoChecklist, siglaDocumento, type Etapa, type Perfil, type Processo,
 } from "@/lib/tipos";
 
 export default function Quadro() {
@@ -21,7 +21,8 @@ export default function Quadro() {
   const [sobre, setSobre] = useState<Etapa | null>(null);
 
   const [fPessoa, setFPessoa] = useState("");
-  const [fTipo, setFTipo] = useState("");
+  const [fModalidade, setFModalidade] = useState("");
+  const [fDocumento, setFDocumento] = useState("");
   const [fStatus, setFStatus] = useState("");
   const [fBusca, setFBusca] = useState("");
   const [fParados, setFParados] = useState(false);
@@ -44,12 +45,13 @@ export default function Quadro() {
     const busca = fBusca.trim().toLowerCase();
     return processos.filter((p) =>
       (!fPessoa || p.responsavel_id === fPessoa) &&
-      (!fTipo || p.tipo === fTipo) &&
+      (!fModalidade || p.modalidade === fModalidade) &&
+      (!fDocumento || p.documentos?.includes(fDocumento)) &&
       (!fStatus || p.status === fStatus) &&
       (!fParados || estaParado(p)) &&
-      (!busca || `${p.titulo} ${p.numero ?? ""} ${p.observacoes ?? ""}`.toLowerCase().includes(busca))
+      (!busca || `${p.titulo} ${p.numero ?? ""} ${p.fornecedor ?? ""} ${p.analista_licitacao ?? ""} ${p.observacoes ?? ""}`.toLowerCase().includes(busca))
     );
-  }, [processos, fPessoa, fTipo, fStatus, fBusca, fParados]);
+  }, [processos, fPessoa, fModalidade, fDocumento, fStatus, fBusca, fParados]);
 
   async function mover(id: string, etapa: Etapa) {
     const atual = processos.find((p) => p.id === id);
@@ -84,7 +86,7 @@ export default function Quadro() {
         <div className="filtros">
           <div className="busca">
             <label>Buscar</label>
-            <input value={fBusca} onChange={(e) => setFBusca(e.target.value)} placeholder="Descrição, nº ou observação" />
+            <input value={fBusca} onChange={(e) => setFBusca(e.target.value)} placeholder="Objeto, nº, fornecedor, analista..." />
           </div>
           {ehGestora && (
             <div>
@@ -96,10 +98,17 @@ export default function Quadro() {
             </div>
           )}
           <div>
-            <label>Tipo</label>
-            <select value={fTipo} onChange={(e) => setFTipo(e.target.value)}>
+            <label>Modalidade</label>
+            <select value={fModalidade} onChange={(e) => setFModalidade(e.target.value)}>
+              <option value="">Todas</option>
+              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label>Documento</label>
+            <select value={fDocumento} onChange={(e) => setFDocumento(e.target.value)}>
               <option value="">Todos</option>
-              {TIPOS.map((t) => <option key={t}>{t}</option>)}
+              {DOCUMENTOS.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
@@ -132,9 +141,10 @@ export default function Quadro() {
                 onDragLeave={() => setSobre(null)}
                 onDrop={(e) => { e.preventDefault(); setSobre(null); mover(e.dataTransfer.getData("text/plain"), etapa.id); }}
               >
-                <h3>{etapa.nome} <span>{cartoes.length}</span></h3>
+                <h3 title={etapa.descricao}>{etapa.nome} <span>{cartoes.length}</span></h3>
                 {cartoes.map((p) => {
                   const parado = estaParado(p);
+                  const prog = progressoChecklist(p);
                   return (
                     <article
                       key={p.id}
@@ -144,8 +154,9 @@ export default function Quadro() {
                       onClick={() => router.push(`/processos/${p.id}`)}
                     >
                       <div className="linha" style={{ gap: 6 }}>
-                        <span className="etiqueta">{p.tipo}</span>
-                        <span className={`etiqueta ${p.status}`}>{p.status === "pendente" ? "Pendente" : "Resolvido"}</span>
+                        <span className="etiqueta">{p.modalidade}</span>
+                        {p.documento_final && <span className="etiqueta cinza">{p.documento_final}</span>}
+                        {p.rodadas_ajuste > 0 && <span className="etiqueta pendente">{p.rodadas_ajuste} ajuste(s)</span>}
                         {parado && <span className="etiqueta parado">Parado {diasDesde(p.etapa_alterada_em)}d</span>}
                       </div>
                       <Link href={`/processos/${p.id}`} className="titulo" onClick={(e) => e.stopPropagation()}>
@@ -153,10 +164,12 @@ export default function Quadro() {
                       </Link>
                       <div className="meta">
                         {ehGestora && <span>👤 {nomePessoa(p.responsavel_id)}</span>}
-                        <span>Orçamento: {formatarData(p.data_orcamento)}</span>
-                        {p.data_envio_licitacao && <span>Enviado: {formatarData(p.data_envio_licitacao)}</span>}
-                        {p.data_retorno_licitacao && <span>Retorno: {formatarData(p.data_retorno_licitacao)}</span>}
-                        {p.resultado_revisao && <span>Revisão: orçamento {p.resultado_revisao}</span>}
+                        <span>📄 {(p.documentos ?? []).map(siglaDocumento).join(" + ") || "—"}</span>
+                        {p.fornecedor && <span>🏢 {p.fornecedor}</span>}
+                        {p.analista_licitacao && <span>Licitação: {p.analista_licitacao}</span>}
+                        {p.data_envio_licitacao && <span>Enviado à Licitação: {formatarData(p.data_envio_licitacao)}</span>}
+                        {p.prazo_entrega && p.etapa !== "concluido" && <span>Prazo de entrega: {formatarData(p.prazo_entrega)}</span>}
+                        {prog.total > 0 && <span className="progresso">✔ {prog.feitos}/{prog.total} da etapa</span>}
                       </div>
                     </article>
                   );
@@ -166,7 +179,7 @@ export default function Quadro() {
           })}
         </div>
         <p className="suave" style={{ marginTop: 12 }}>
-          Dica: arraste o cartão para outra coluna para mudar a etapa. As datas de envio e retorno da licitação são preenchidas automaticamente ao mover.
+          Dica: arraste o cartão para outra coluna para mudar a etapa. As datas (envio à Licitação, aprovação, devolução dos assinados, recebimento do documento final) são preenchidas automaticamente ao mover. Passe o mouse no nome da coluna para ver o que fazer em cada etapa.
         </p>
       </main>
       {novo && (

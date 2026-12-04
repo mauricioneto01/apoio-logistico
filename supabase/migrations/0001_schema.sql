@@ -36,21 +36,36 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 
 -- ============ PROCESSOS ============
+-- Etapas seguem o "Procedimento – Fluxo de elaboração e tramitação de documentos para licitação":
+-- elaboracao → analise_licitacao ⇄ ajustes → assinaturas → aguardando_formalizacao → providencias → concluido
 create table if not exists public.processos (
   id uuid primary key default gen_random_uuid(),
   numero text,
   titulo text not null,
-  tipo text not null default 'Orçamento'
-    check (tipo in ('FD','DP','Orçamento','Aditivo','Ordem de compra','Outro')),
+  modalidade text not null default 'Nova contratação'
+    check (modalidade in ('Nova contratação','Renovação','Aditamento')),
+  documentos text[] not null default '{}'
+    check (documentos <@ array['ETP – Simplificado','ETP – Completo','FD – Nova Contratação','FD – Renovação e Aditamento']),
+  documento_final text
+    check (documento_final in ('Contrato','Termo Aditivo','Ordem de Compra')),
   responsavel_id uuid not null default auth.uid() references public.perfis(id),
   etapa text not null default 'elaboracao'
-    check (etapa in ('elaboracao','enviado_licitacao','retornou_licitacao','revisao_orcamento','concluido')),
+    check (etapa in ('elaboracao','analise_licitacao','ajustes','assinaturas','aguardando_formalizacao','providencias','concluido')),
   status text not null default 'pendente' check (status in ('pendente','resolvido')),
+  checklist jsonb not null default '{}'::jsonb,
+  analista_licitacao text,
+  fornecedor text,
+  valor numeric(14,2),
+  resultado_revisao text check (resultado_revisao in ('mantido','atualizado')),
+  rodadas_ajuste int not null default 0,
   data_orcamento date,
   data_envio_licitacao date,
-  data_retorno_licitacao date,
-  resultado_revisao text check (resultado_revisao in ('mantido','atualizado')),
-  valor numeric(14,2),
+  data_aprovacao_licitacao date,
+  data_devolucao_assinados date,
+  data_recebimento_final date,
+  data_envio_prestador date,
+  prazo_entrega date,
+  data_conclusao date,
   observacoes text,
   etapa_alterada_em timestamptz not null default now(),
   criado_em timestamptz not null default now(),
@@ -66,7 +81,8 @@ create table if not exists public.anexos (
   nome_arquivo text not null,
   caminho text not null unique,
   categoria text not null default 'Outro'
-    check (categoria in ('Orçamento','FD','DP','Aditivo','Ordem de compra','Retorno da licitação','Outro')),
+    check (categoria in ('ETP','FD','Orçamento','ETP/FD assinado','E-mail / parecer da Licitação',
+                         'Contrato','Termo Aditivo','Ordem de Compra','Outro')),
   tamanho bigint,
   tipo_mime text,
   enviado_por uuid default auth.uid() references public.perfis(id),
@@ -88,10 +104,12 @@ create index if not exists historico_processo_idx on public.historico(processo_i
 create or replace function public.nome_etapa(e text) returns text language sql immutable as $$
   select case e
     when 'elaboracao' then 'Em elaboração'
-    when 'enviado_licitacao' then 'Enviado à licitação'
-    when 'retornou_licitacao' then 'Retornou da licitação'
-    when 'revisao_orcamento' then 'Revisão do orçamento'
-    when 'concluido' then 'Concluído' else e end;
+    when 'analise_licitacao' then 'Em análise na Licitação'
+    when 'ajustes' then 'Ajustes solicitados'
+    when 'assinaturas' then 'Coleta de assinaturas'
+    when 'aguardando_formalizacao' then 'Aguardando formalização'
+    when 'providencias' then 'Providências finais'
+    when 'concluido' then 'Finalizado' else e end;
 $$;
 
 create or replace function public.processos_antes_salvar()
@@ -100,15 +118,28 @@ begin
   new.atualizado_em := now();
   if tg_op = 'INSERT' or new.etapa is distinct from old.etapa then
     new.etapa_alterada_em := now();
-    -- Preenche datas automaticamente ao mover o cartão
-    if new.etapa = 'enviado_licitacao' and new.data_envio_licitacao is null then
+    -- Preenche datas automaticamente ao mover o cartão (só se estiverem vazias)
+    if new.etapa = 'analise_licitacao' and new.data_envio_licitacao is null then
       new.data_envio_licitacao := current_date;
     end if;
-    if new.etapa = 'retornou_licitacao' and new.data_retorno_licitacao is null then
-      new.data_retorno_licitacao := current_date;
+    if new.etapa = 'ajustes' and tg_op = 'UPDATE' then
+      new.rodadas_ajuste := coalesce(old.rodadas_ajuste, 0) + 1;
+    end if;
+    if new.etapa = 'assinaturas' and new.data_aprovacao_licitacao is null then
+      new.data_aprovacao_licitacao := current_date;
+    end if;
+    if new.etapa = 'aguardando_formalizacao' and new.data_devolucao_assinados is null then
+      new.data_devolucao_assinados := current_date;
+    end if;
+    if new.etapa = 'providencias' and new.data_recebimento_final is null then
+      new.data_recebimento_final := current_date;
     end if;
     if new.etapa = 'concluido' then
       new.status := 'resolvido';
+      new.data_conclusao := coalesce(new.data_conclusao, current_date);
+    elsif tg_op = 'UPDATE' and old.etapa = 'concluido' then
+      new.status := 'pendente';
+      new.data_conclusao := null;
     end if;
   end if;
   -- Colaborador não pode transferir o processo para outra pessoa

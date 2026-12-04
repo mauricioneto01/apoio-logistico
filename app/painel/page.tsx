@@ -5,11 +5,11 @@ import Topo from "@/components/Topo";
 import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import {
-  DIAS_PARADO, ETAPAS, TIPOS, diasDesde, estaParado, formatarData, formatarValor, nomeEtapa,
+  DIAS_PARADO, ETAPAS, MODALIDADES, diasDesde, progressoChecklist, siglaDocumento, estaParado, formatarData, formatarValor, nomeEtapa,
   type Perfil, type Processo,
 } from "@/lib/tipos";
 
-type CampoData = "data_orcamento" | "data_envio_licitacao" | "data_retorno_licitacao" | "criado_em";
+type CampoData = "data_orcamento" | "data_envio_licitacao" | "data_aprovacao_licitacao" | "data_devolucao_assinados" | "data_recebimento_final" | "data_conclusao" | "criado_em";
 
 export default function Painel() {
   const { perfil, carregando, ehGestora } = useSessao();
@@ -41,7 +41,7 @@ export default function Painel() {
     const d = (p[fCampoData] as string | null)?.slice(0, 10) ?? null;
     return (!fPessoa || p.responsavel_id === fPessoa) &&
       (!fStatus || p.status === fStatus) &&
-      (!fTipo || p.tipo === fTipo) &&
+      (!fTipo || p.modalidade === fTipo) &&
       (!fDe || (d !== null && d >= fDe)) &&
       (!fAte || (d !== null && d <= fAte));
   }), [processos, fPessoa, fStatus, fTipo, fCampoData, fDe, fAte]);
@@ -51,14 +51,18 @@ export default function Painel() {
 
   const abertos = filtrados.filter((p) => p.etapa !== "concluido");
   const parados = abertos.filter(estaParado).sort((a, b) => a.etapa_alterada_em.localeCompare(b.etapa_alterada_em));
-  const naLicitacao = filtrados.filter((p) => p.etapa === "enviado_licitacao");
-  const pessoas = equipe.filter((p) => !fPessoa || p.id === fPessoa);
+  const conta = (e: string) => filtrados.filter((p) => p.etapa === e).length;
+  const pessoas = equipe.filter((p) => (!fPessoa || p.id === fPessoa) &&
+    (p.papel === "colaborador" || processos.some((x) => x.responsavel_id === p.id)));
+  const entregas = abertos.filter((p) => p.prazo_entrega).sort((a, b) => a.prazo_entrega!.localeCompare(b.prazo_entrega!));
 
   function exportarCsv() {
-    const cab = ["Nº", "Descrição", "Tipo", "Responsável", "Etapa", "Status", "Data orçamento", "Envio licitação", "Retorno licitação", "Revisão", "Valor", "Dias na etapa"];
+    const cab = ["Nº", "Objeto", "Modalidade", "Documentos", "Documento final", "Responsável", "Etapa", "Status", "Fornecedor", "Analista Licitação", "Rodadas de ajuste", "Data orçamento", "Envio Licitação", "Aprovação Licitação", "Devolução assinados", "Recebimento final", "Envio prestador", "Prazo entrega", "Conclusão", "Orçamento", "Valor", "Dias na etapa"];
     const linhas = filtrados.map((p) => [
-      p.numero ?? "", p.titulo, p.tipo, nome(p.responsavel_id), nomeEtapa(p.etapa), p.status,
-      formatarData(p.data_orcamento), formatarData(p.data_envio_licitacao), formatarData(p.data_retorno_licitacao),
+      p.numero ?? "", p.titulo, p.modalidade, (p.documentos ?? []).join(", "), p.documento_final ?? "", nome(p.responsavel_id),
+      nomeEtapa(p.etapa), p.status, p.fornecedor ?? "", p.analista_licitacao ?? "", p.rodadas_ajuste,
+      ...[p.data_orcamento, p.data_envio_licitacao, p.data_aprovacao_licitacao, p.data_devolucao_assinados,
+        p.data_recebimento_final, p.data_envio_prestador, p.prazo_entrega, p.data_conclusao].map(formatarData),
       p.resultado_revisao ?? "", p.valor ?? "", diasDesde(p.etapa_alterada_em),
     ]);
     const csv = [cab, ...linhas].map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -95,18 +99,21 @@ export default function Painel() {
             </select>
           </div>
           <div>
-            <label>Tipo</label>
+            <label>Modalidade</label>
             <select value={fTipo} onChange={(e) => setFTipo(e.target.value)}>
-              <option value="">Todos</option>
-              {TIPOS.map((t) => <option key={t}>{t}</option>)}
+              <option value="">Todas</option>
+              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
             <label>Filtrar período por</label>
             <select value={fCampoData} onChange={(e) => setFCampoData(e.target.value as CampoData)}>
               <option value="data_orcamento">Data do orçamento</option>
-              <option value="data_envio_licitacao">Envio à licitação</option>
-              <option value="data_retorno_licitacao">Retorno da licitação</option>
+              <option value="data_envio_licitacao">Envio à Licitação</option>
+              <option value="data_aprovacao_licitacao">Aprovação da Licitação</option>
+              <option value="data_devolucao_assinados">Devolução dos assinados</option>
+              <option value="data_recebimento_final">Recebimento contrato/aditivo/OC</option>
+              <option value="data_conclusao">Finalização</option>
               <option value="criado_em">Data de criação</option>
             </select>
           </div>
@@ -116,10 +123,12 @@ export default function Painel() {
 
         <div className="painel-cartoes">
           <div className="indicador"><div className="numero">{abertos.length}</div><div className="rotulo">Em andamento</div></div>
-          <div className="indicador"><div className="numero">{filtrados.filter((p) => p.status === "pendente").length}</div><div className="rotulo">Pendentes</div></div>
-          <div className="indicador"><div className="numero">{naLicitacao.length}</div><div className="rotulo">Aguardando a licitação</div></div>
+          <div className="indicador"><div className="numero">{conta("analise_licitacao")}</div><div className="rotulo">Em análise na Licitação</div></div>
+          <div className="indicador"><div className="numero">{conta("ajustes")}</div><div className="rotulo">Com ajustes a fazer</div></div>
+          <div className="indicador"><div className="numero">{conta("assinaturas")}</div><div className="rotulo">Coletando assinaturas</div></div>
+          <div className="indicador"><div className="numero">{conta("aguardando_formalizacao")}</div><div className="rotulo">Aguardando contrato/aditivo/OC</div></div>
           <div className={`indicador ${parados.length ? "alerta" : ""}`}><div className="numero">{parados.length}</div><div className="rotulo">Parados há {DIAS_PARADO}+ dias</div></div>
-          <div className="indicador"><div className="numero">{filtrados.filter((p) => p.etapa === "concluido").length}</div><div className="rotulo">Concluídos</div></div>
+          <div className="indicador"><div className="numero">{filtrados.filter((p) => p.etapa === "concluido").length}</div><div className="rotulo">Finalizados</div></div>
         </div>
 
         <section className="caixa">
@@ -127,7 +136,7 @@ export default function Painel() {
           <div className="tabela-rolagem">
             <table>
               <thead>
-                <tr><th>Pessoa</th>{ETAPAS.map((e) => <th key={e.id}>{e.nome}</th>)}<th>Pendentes</th><th>Parados</th></tr>
+                <tr><th>Pessoa</th>{ETAPAS.map((e) => <th key={e.id}>{e.curto}</th>)}<th>Pendentes</th><th>Parados</th></tr>
               </thead>
               <tbody>
                 {pessoas.map((pes) => {
@@ -151,7 +160,7 @@ export default function Painel() {
           {parados.length === 0 ? <p className="suave">Nenhum processo parado. 👍</p> : (
             <div className="tabela-rolagem">
               <table>
-                <thead><tr><th>Processo</th><th>Responsável</th><th>Etapa</th><th>Parado há</th><th>Envio licitação</th></tr></thead>
+                <thead><tr><th>Processo</th><th>Responsável</th><th>Etapa</th><th>Parado há</th><th>Checklist da etapa</th><th>Analista Licitação</th></tr></thead>
                 <tbody>
                   {parados.map((p) => (
                     <tr key={p.id} className="parado">
@@ -159,7 +168,8 @@ export default function Painel() {
                       <td>{nome(p.responsavel_id)}</td>
                       <td>{nomeEtapa(p.etapa)}</td>
                       <td>{diasDesde(p.etapa_alterada_em)} dias</td>
-                      <td>{formatarData(p.data_envio_licitacao)}</td>
+                      <td>{(() => { const g = progressoChecklist(p); return g.total ? `${g.feitos}/${g.total}` : "—"; })()}</td>
+                      <td>{p.analista_licitacao ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -168,25 +178,48 @@ export default function Painel() {
           )}
         </section>
 
+        {entregas.length > 0 && (
+          <section className="caixa">
+            <h2>Prazos de entrega / prestação em aberto</h2>
+            <div className="tabela-rolagem">
+              <table>
+                <thead><tr><th>Processo</th><th>Fornecedor</th><th>Documento final</th><th>Enviado ao prestador</th><th>Prazo</th></tr></thead>
+                <tbody>
+                  {entregas.map((p) => (
+                    <tr key={p.id} className={p.prazo_entrega! < new Date().toISOString().slice(0, 10) ? "parado" : ""}>
+                      <td><Link href={`/processos/${p.id}`}>{p.numero ? `${p.numero} · ` : ""}{p.titulo}</Link></td>
+                      <td>{p.fornecedor ?? "—"}</td>
+                      <td>{p.documento_final ?? "—"}</td>
+                      <td>{formatarData(p.data_envio_prestador)}</td>
+                      <td>{formatarData(p.prazo_entrega)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
         <section className="caixa">
           <h2>Todos os processos ({filtrados.length})</h2>
           <div className="tabela-rolagem">
             <table>
               <thead>
-                <tr><th>Processo</th><th>Tipo</th><th>Responsável</th><th>Etapa</th><th>Status</th><th>Orçamento</th><th>Envio</th><th>Retorno</th><th>Revisão</th><th>Valor</th></tr>
+                <tr><th>Processo</th><th>Modalidade</th><th>Documentos</th><th>Responsável</th><th>Etapa</th><th>Ajustes</th><th>Envio Licitação</th><th>Aprovação</th><th>Devolução assinados</th><th>Recebido final</th><th>Valor</th></tr>
               </thead>
               <tbody>
                 {filtrados.map((p) => (
                   <tr key={p.id} className={estaParado(p) ? "parado" : ""}>
                     <td><Link href={`/processos/${p.id}`}>{p.numero ? `${p.numero} · ` : ""}{p.titulo}</Link></td>
-                    <td>{p.tipo}</td>
+                    <td>{p.modalidade}</td>
+                    <td>{(p.documentos ?? []).map(siglaDocumento).join(" + ")}{p.documento_final ? ` → ${p.documento_final}` : ""}</td>
                     <td>{nome(p.responsavel_id)}</td>
                     <td>{nomeEtapa(p.etapa)}</td>
-                    <td><span className={`etiqueta ${p.status}`}>{p.status}</span></td>
-                    <td>{formatarData(p.data_orcamento)}</td>
+                    <td>{p.rodadas_ajuste || "—"}</td>
                     <td>{formatarData(p.data_envio_licitacao)}</td>
-                    <td>{formatarData(p.data_retorno_licitacao)}</td>
-                    <td>{p.resultado_revisao ?? "—"}</td>
+                    <td>{formatarData(p.data_aprovacao_licitacao)}</td>
+                    <td>{formatarData(p.data_devolucao_assinados)}</td>
+                    <td>{formatarData(p.data_recebimento_final)}</td>
                     <td>{formatarValor(p.valor)}</td>
                   </tr>
                 ))}

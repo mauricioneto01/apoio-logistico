@@ -5,9 +5,11 @@ import Link from "next/link";
 import Topo from "@/components/Topo";
 import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
+import SeletorDocumentos from "@/components/SeletorDocumentos";
 import {
-  CATEGORIAS_ANEXO, ETAPAS, TIPOS, diasDesde, estaParado, formatarData,
-  type Anexo, type EventoHistorico, type Perfil, type Processo,
+  CATEGORIAS_ANEXO, DOCUMENTOS_FINAIS, ETAPAS, MODALIDADES, assinantes, defEtapa, diasDesde, estaParado,
+  formatarData, itensChecklist, nomeEtapa, proximaEtapa,
+  type Anexo, type Etapa, type EventoHistorico, type Perfil, type Processo,
 } from "@/lib/tipos";
 
 function limparNome(nome: string) {
@@ -32,7 +34,7 @@ export default function DetalheProcesso() {
   const [erro, setErro] = useState("");
   const [msg, setMsg] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [categoria, setCategoria] = useState("Orçamento");
+  const [categoria, setCategoria] = useState("ETP");
   const [enviando, setEnviando] = useState(false);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
 
@@ -63,13 +65,21 @@ export default function DetalheProcesso() {
     const { error } = await supabase().from("processos").update({
       titulo: form.titulo,
       numero: form.numero || null,
-      tipo: form.tipo,
+      modalidade: form.modalidade,
+      documentos: form.documentos,
+      documento_final: form.documento_final || null,
+      fornecedor: form.fornecedor || null,
+      analista_licitacao: form.analista_licitacao || null,
       etapa: form.etapa,
       status: form.status,
       responsavel_id: form.responsavel_id,
       data_orcamento: form.data_orcamento || null,
       data_envio_licitacao: form.data_envio_licitacao || null,
-      data_retorno_licitacao: form.data_retorno_licitacao || null,
+      data_aprovacao_licitacao: form.data_aprovacao_licitacao || null,
+      data_devolucao_assinados: form.data_devolucao_assinados || null,
+      data_recebimento_final: form.data_recebimento_final || null,
+      data_envio_prestador: form.data_envio_prestador || null,
+      prazo_entrega: form.prazo_entrega || null,
       resultado_revisao: form.resultado_revisao || null,
       valor: form.valor === null || form.valor === undefined || (form.valor as unknown) === "" ? null : Number(form.valor),
       observacoes: form.observacoes || null,
@@ -77,6 +87,32 @@ export default function DetalheProcesso() {
     setSalvando(false);
     if (error) return setErro(error.message);
     setMsg("Alterações salvas.");
+    carregar();
+  }
+
+  async function marcar(chave: string, valor: boolean) {
+    if (!proc) return;
+    const checklist = { ...(proc.checklist ?? {}), [chave]: valor };
+    setProc({ ...proc, checklist });
+    const { error } = await supabase().from("processos").update({ checklist }).eq("id", id);
+    if (error) { setErro(error.message); carregar(); }
+  }
+
+  async function irPara(etapa: Etapa) {
+    if (!proc) return;
+    const pend = itensChecklist(proc).filter((i) => !proc.checklist?.[`${proc.etapa}.${i.id}`]);
+    if (etapa !== "ajustes" && pend.length &&
+        !confirm(`Ainda há ${pend.length} item(ns) da etapa atual sem marcar. Avançar mesmo assim?`)) return;
+    setErro(""); setMsg("");
+    const extra: Partial<Processo> = {};
+    // Ao voltar dos ajustes, desmarca o checklist dos ajustes para a próxima rodada
+    if (proc.etapa === "ajustes") {
+      const c = { ...(proc.checklist ?? {}) };
+      Object.keys(c).filter((k) => k.startsWith("ajustes.")).forEach((k) => delete c[k]);
+      extra.checklist = c;
+    }
+    const { error } = await supabase().from("processos").update({ etapa, ...extra }).eq("id", id);
+    if (error) return setErro(error.message);
     carregar();
   }
 
@@ -131,26 +167,91 @@ export default function DetalheProcesso() {
           <h1 style={{ margin: 0 }}>{proc.numero ? `${proc.numero} · ` : ""}{proc.titulo}</h1>
           {estaParado(proc) && <span className="etiqueta parado">Parado há {diasDesde(proc.etapa_alterada_em)} dias</span>}
         </div>
-        <p className="suave">Responsável: {nome(proc.responsavel_id)} · Criado em {formatarData(proc.criado_em)} · Na etapa atual desde {formatarData(proc.etapa_alterada_em)}</p>
+        <p className="suave">Responsável: {nome(proc.responsavel_id)} · Criado em {formatarData(proc.criado_em)} · Na etapa atual desde {formatarData(proc.etapa_alterada_em)}{proc.rodadas_ajuste > 0 ? ` · ${proc.rodadas_ajuste} rodada(s) de ajuste` : ""}</p>
 
         <div className="grade-detalhe">
           <div>
+            <section className="caixa etapa-atual">
+              <div className="trilha">
+                {ETAPAS.filter((e) => e.id !== "ajustes" || proc.etapa === "ajustes" || proc.rodadas_ajuste > 0).map((e) => {
+                  const ordem = ETAPAS.findIndex((x) => x.id === e.id);
+                  const atual = ETAPAS.findIndex((x) => x.id === proc.etapa);
+                  return <span key={e.id} className={e.id === proc.etapa ? "atual" : ordem < atual ? "feita" : ""}>{e.curto}</span>;
+                })}
+              </div>
+              <h2>Etapa atual: {defEtapa(proc.etapa).nome}</h2>
+              <p className="descricao">{defEtapa(proc.etapa).descricao}</p>
+              {itensChecklist(proc).length > 0 && (
+                <div className="checklist">
+                  {itensChecklist(proc).map((i) => {
+                    const chave = `${proc.etapa}.${i.id}`;
+                    const feito = !!proc.checklist?.[chave];
+                    return (
+                      <label key={i.id} className={feito ? "feito" : ""}>
+                        <input type="checkbox" checked={feito} onChange={(e) => marcar(chave, e.target.checked)} />
+                        <span>{i.texto}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              {proc.etapa === "assinaturas" && (
+                <div className="assinantes">
+                  <b>Quem assina (Autentique):</b>
+                  {proc.documentos.length === 0 ? " marque os documentos do processo abaixo." : (
+                    <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+                      {proc.documentos.map((d) => <li key={d}>{d}: {assinantes(d)}</li>)}
+                    </ul>
+                  )}
+                  <div className="suave" style={{ marginTop: 4 }}>Envie os links primeiro para a Doriellen; ela confere e encaminha.</div>
+                </div>
+              )}
+              {proc.etapa === "aguardando_formalizacao" && proc.analista_licitacao && (
+                <div className="assinantes">Devolver ao mesmo analista da Licitação: <b>{proc.analista_licitacao}</b> (Doriellen em cópia).</div>
+              )}
+              <div className="linha" style={{ marginTop: 12 }}>
+                {proc.etapa === "analise_licitacao" && (
+                  <button onClick={() => irPara("ajustes")}>Licitação pediu ajustes</button>
+                )}
+                <span className="espaco" />
+                {proximaEtapa(proc.etapa) && (
+                  <button className="primario" onClick={() => irPara(proximaEtapa(proc.etapa)!)}>
+                    {proc.etapa === "analise_licitacao" ? "Licitação aprovou: coletar assinaturas"
+                      : proc.etapa === "ajustes" ? "Ajustes feitos: reenviar para análise"
+                      : proc.etapa === "providencias" ? "Finalizar processo"
+                      : `Avançar para ${nomeEtapa(proximaEtapa(proc.etapa)!)}`}
+                  </button>
+                )}
+              </div>
+            </section>
+
             <form className="caixa" onSubmit={salvar}>
               <h2>Dados do processo</h2>
               <div className="grade-form">
                 <div style={{ gridColumn: "1 / -1" }}>
-                  <label>Descrição / objeto</label>
+                  <label>Objeto da contratação</label>
                   <input required value={form.titulo ?? ""} onChange={(e) => campo("titulo", e.target.value)} />
                 </div>
                 <div>
-                  <label>Nº do processo / documento</label>
+                  <label>Nº do processo</label>
                   <input value={form.numero ?? ""} onChange={(e) => campo("numero", e.target.value)} />
                 </div>
                 <div>
-                  <label>Tipo</label>
-                  <select value={form.tipo} onChange={(e) => campo("tipo", e.target.value)}>
-                    {TIPOS.map((t) => <option key={t}>{t}</option>)}
+                  <label>Modalidade</label>
+                  <select value={form.modalidade} onChange={(e) => campo("modalidade", e.target.value)}>
+                    {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
                   </select>
+                </div>
+                <div>
+                  <label>Documento final esperado</label>
+                  <select value={form.documento_final ?? ""} onChange={(e) => campo("documento_final", e.target.value || null)}>
+                    <option value="">Ainda não definido</option>
+                    {DOCUMENTOS_FINAIS.map((t) => <option key={t}>{t}</option>)}
+                  </select>
+                </div>
+                <div style={{ gridColumn: "1 / -1" }}>
+                  <label>Documentos do processo</label>
+                  <SeletorDocumentos valor={form.documentos ?? []} aoMudar={(v) => campo("documentos", v)} />
                 </div>
                 <div>
                   <label>Etapa</label>
@@ -166,21 +267,46 @@ export default function DetalheProcesso() {
                   </select>
                 </div>
                 <div>
+                  <label>Fornecedor / prestador</label>
+                  <input value={form.fornecedor ?? ""} onChange={(e) => campo("fornecedor", e.target.value)} />
+                </div>
+                <div>
+                  <label>Analista da Licitação</label>
+                  <input value={form.analista_licitacao ?? ""} onChange={(e) => campo("analista_licitacao", e.target.value)}
+                    placeholder="Quem analisou e pediu as assinaturas" />
+                </div>
+                <div>
                   <label>Data do orçamento</label>
                   <input type="date" value={form.data_orcamento ?? ""} onChange={(e) => campo("data_orcamento", e.target.value)} />
                 </div>
                 <div>
-                  <label>Data de envio à licitação</label>
+                  <label>Envio à Licitação (1º envio)</label>
                   <input type="date" value={form.data_envio_licitacao ?? ""} onChange={(e) => campo("data_envio_licitacao", e.target.value)} />
                 </div>
                 <div>
-                  <label>Data de retorno da licitação</label>
-                  <input type="date" value={form.data_retorno_licitacao ?? ""} onChange={(e) => campo("data_retorno_licitacao", e.target.value)} />
+                  <label>Aprovação da Licitação</label>
+                  <input type="date" value={form.data_aprovacao_licitacao ?? ""} onChange={(e) => campo("data_aprovacao_licitacao", e.target.value)} />
                 </div>
                 <div>
-                  <label>Revisão do orçamento</label>
+                  <label>Devolução dos assinados à Licitação</label>
+                  <input type="date" value={form.data_devolucao_assinados ?? ""} onChange={(e) => campo("data_devolucao_assinados", e.target.value)} />
+                </div>
+                <div>
+                  <label>Recebimento do contrato / aditivo / OC</label>
+                  <input type="date" value={form.data_recebimento_final ?? ""} onChange={(e) => campo("data_recebimento_final", e.target.value)} />
+                </div>
+                <div>
+                  <label>Envio ao prestador</label>
+                  <input type="date" value={form.data_envio_prestador ?? ""} onChange={(e) => campo("data_envio_prestador", e.target.value)} />
+                </div>
+                <div>
+                  <label>Prazo de entrega / prestação</label>
+                  <input type="date" value={form.prazo_entrega ?? ""} onChange={(e) => campo("prazo_entrega", e.target.value)} />
+                </div>
+                <div>
+                  <label>Orçamento na devolução</label>
                   <select value={form.resultado_revisao ?? ""} onChange={(e) => campo("resultado_revisao", (e.target.value || null) as Processo["resultado_revisao"])}>
-                    <option value="">Ainda não revisado</option>
+                    <option value="">Não revisado</option>
                     <option value="mantido">Orçamento se mantém</option>
                     <option value="atualizado">Orçamento atualizado</option>
                   </select>

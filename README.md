@@ -6,19 +6,23 @@ do CRECI/SC, desde a elaboração até o retorno da licitação e a revisão do 
 ## O que tem
 
 - **Login individual** para cada pessoa do setor (Supabase Auth, e-mail e senha).
-- **Quadro por etapa**: Em elaboração → Enviado à licitação → Retornou da licitação → Revisão do orçamento → Concluído.
-  Arraste o cartão para mudar de etapa.
-- **Cada colega vê só os próprios processos**; a **gestora vê os de todos**. A regra é aplicada no banco (RLS),
-  não só na tela.
-- **Cartão do processo** com tipo, nº, responsável, status (pendente/resolvido), data do orçamento,
-  data de envio à licitação, data de retorno, resultado da revisão (orçamento mantido/atualizado), valor e observações.
-- **Anexos** (orçamento, FD, DP, aditivo, ordem de compra, retorno da licitação...) guardados no Supabase Storage,
+- **Quadro com o fluxo oficial do Apoio Logístico** (procedimento de elaboração e tramitação para licitação):
+  Em elaboração → Em análise na Licitação ⇄ Ajustes solicitados → Coleta de assinaturas →
+  Aguardando formalização → Providências finais → Finalizado. Arraste o cartão para mudar de etapa.
+- **Checklist de cada etapa** conforme o procedimento (e-mail à Licitação com Doriellen e Aline em cópia,
+  links do Autentique primeiro para a Doriellen, devolução ao mesmo analista, arquivamento, envio ao prestador,
+  e os passos extras da Ordem de Compra: pasta do contrato, impressão, escaninho e post-it).
+- **Documentos**: ETP Simplificado, ETP Completo, FD Nova Contratação, FD Renovação e Aditamento, com
+  quem assina cada um (ETP: Doriellen e Aline; FD: Doriellen e Jordani). Documento final esperado:
+  Contrato, Termo Aditivo ou Ordem de Compra.
+- **Cada colega vê só os próprios processos**; a **gestora vê os de todos**. A regra é aplicada no banco (RLS).
+- **Datas automáticas** ao mover o cartão: envio à Licitação, aprovação, devolução dos assinados,
+  recebimento do documento final e finalização. Conta quantas rodadas de ajuste o processo teve.
+- **Anexos** por tipo (ETP, FD, orçamento, assinados, e-mail da Licitação, contrato, aditivo, OC) no Supabase Storage,
   com a mesma regra de acesso do processo.
-- **Histórico automático** de tudo que aconteceu no processo (mudança de etapa, status, anexos).
-- **Automações**: ao mover para “Enviado à licitação” ou “Retornou da licitação”, a data é preenchida com o dia de hoje
-  (se estiver vazia). Ao concluir, o status vira “resolvido”.
-- **Painel da gestora**: indicadores, andamento por pessoa, lista de processos parados (15+ dias na mesma etapa),
-  filtros por pessoa, status, tipo e período, e exportação para planilha (CSV).
+- **Histórico automático** de tudo que aconteceu no processo.
+- **Painel da gestora**: quantos processos em cada etapa, andamento por pessoa, processos parados (15+ dias na
+  mesma etapa), prazos de entrega em aberto, filtros por pessoa, status, modalidade e período, e exportação CSV.
 
 ## Configuração
 
@@ -61,5 +65,6 @@ npm run dev                  # abre em http://localhost:3000
 ## Ajustes simples
 
 - Dias para considerar um processo “parado”: `DIAS_PARADO` em `lib/tipos.ts`.
-- Tipos de processo e categorias de anexo: `TIPOS` e `CATEGORIAS_ANEXO` em `lib/tipos.ts`
+- Etapas, textos e checklists: `ETAPAS` em `lib/tipos.ts`.
+- Documentos, modalidades e categorias de anexo: `DOCUMENTOS`, `MODALIDADES` e `CATEGORIAS_ANEXO` em `lib/tipos.ts`
   (e as listas correspondentes no `check` do SQL).

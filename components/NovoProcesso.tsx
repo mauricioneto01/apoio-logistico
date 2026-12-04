@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { TIPOS, type Perfil } from "@/lib/tipos";
+import { DOCUMENTOS, DOCUMENTOS_FINAIS, MODALIDADES, type Perfil } from "@/lib/tipos";
+import SeletorDocumentos from "./SeletorDocumentos";
 
 export default function NovoProcesso({
   perfil, equipe, aoFechar, aoCriar,
@@ -13,21 +14,38 @@ export default function NovoProcesso({
 }) {
   const [titulo, setTitulo] = useState("");
   const [numero, setNumero] = useState("");
-  const [tipo, setTipo] = useState("Orçamento");
+  const [modalidade, setModalidade] = useState("Nova contratação");
+  const [documentos, setDocumentos] = useState<string[]>([DOCUMENTOS[0], DOCUMENTOS[2]]);
+  const [documentoFinal, setDocumentoFinal] = useState("");
+  const [fornecedor, setFornecedor] = useState("");
   const [responsavel, setResponsavel] = useState(perfil.id);
   const [dataOrcamento, setDataOrcamento] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  function mudarModalidade(m: string) {
+    setModalidade(m);
+    // Sugere o FD correto para a modalidade
+    setDocumentos((docs) => {
+      const semFd = docs.filter((d) => !d.startsWith("FD"));
+      return [...semFd, m === "Nova contratação" ? DOCUMENTOS[2] : DOCUMENTOS[3]];
+    });
+    if (m === "Aditamento") setDocumentoFinal("Termo Aditivo");
+  }
+
   async function criar(e: React.FormEvent) {
     e.preventDefault();
+    if (!documentos.length) return setErro("Marque pelo menos um documento (ETP e/ou FD).");
     setSalvando(true);
     const { data, error } = await supabase()
       .from("processos")
       .insert({
         titulo,
         numero: numero || null,
-        tipo,
+        modalidade,
+        documentos,
+        documento_final: documentoFinal || null,
+        fornecedor: fornecedor || null,
         responsavel_id: responsavel,
         data_orcamento: dataOrcamento || null,
       })
@@ -44,19 +62,34 @@ export default function NovoProcesso({
         <h2>Novo processo</h2>
         <form onSubmit={criar} className="grade-form">
           <div style={{ gridColumn: "1 / -1" }}>
-            <label>Descrição / objeto *</label>
+            <label>Objeto da contratação *</label>
             <input required value={titulo} onChange={(e) => setTitulo(e.target.value)}
-              placeholder="Ex.: Aquisição de cadeiras para a delegacia de Joinville" />
+              placeholder="Ex.: Serviço de manutenção do ar-condicionado da sede" />
           </div>
           <div>
-            <label>Nº do processo / documento</label>
+            <label>Nº do processo</label>
             <input value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex.: 123/2026" />
           </div>
           <div>
-            <label>Tipo</label>
-            <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-              {TIPOS.map((t) => <option key={t}>{t}</option>)}
+            <label>Modalidade</label>
+            <select value={modalidade} onChange={(e) => mudarModalidade(e.target.value)}>
+              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
             </select>
+          </div>
+          <div style={{ gridColumn: "1 / -1" }}>
+            <label>Documentos a preencher</label>
+            <SeletorDocumentos valor={documentos} aoMudar={setDocumentos} />
+          </div>
+          <div>
+            <label>Documento final esperado</label>
+            <select value={documentoFinal} onChange={(e) => setDocumentoFinal(e.target.value)}>
+              <option value="">Ainda não definido</option>
+              {DOCUMENTOS_FINAIS.map((t) => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label>Fornecedor / prestador</label>
+            <input value={fornecedor} onChange={(e) => setFornecedor(e.target.value)} />
           </div>
           <div>
             <label>Data do orçamento</label>

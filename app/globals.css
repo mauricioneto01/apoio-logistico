@@ -59,7 +59,7 @@ label { display: block; font-size: 12px; color: var(--suave); margin-bottom: 4px
 .filtros > div { min-width: 150px; }
 .filtros .busca { flex: 1; min-width: 200px; }
 
-.quadro { display: grid; grid-template-columns: repeat(5, minmax(230px, 1fr)); gap: 12px; overflow-x: auto; }
+.quadro { display: grid; grid-template-columns: repeat(7, minmax(210px, 1fr)); gap: 12px; overflow-x: auto; }
 .coluna { background: #ebecf0; border-radius: var(--raio); padding: 10px; min-height: 300px; }
 .coluna.sobre { outline: 2px dashed var(--primaria); }
 .coluna h3 { font-size: 13px; margin: 0 0 10px; display: flex; justify-content: space-between; }
@@ -115,3 +115,19 @@ tr.parado td { background: var(--alerta-fundo); }
 
 .modal-fundo { position: fixed; inset: 0; background: #091e4280; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; z-index: 10; overflow-y: auto; }
 .modal { background: var(--superficie); border-radius: var(--raio); padding: 20px; width: 100%; max-width: 640px; }
+
+.opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 6px 14px; }
+.opcao, .checklist label { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; color: var(--texto); font-size: 14px; margin: 0; cursor: pointer; }
+.opcao input, .checklist input { width: auto; margin-top: 3px; }
+.opcao small { color: var(--suave); }
+.checklist { display: grid; gap: 8px; margin: 12px 0; }
+.checklist label.feito span { color: var(--suave); text-decoration: line-through; }
+.etapa-atual { border-left: 4px solid var(--primaria); }
+.etapa-atual .descricao { color: var(--suave); margin: -4px 0 8px; }
+.trilha { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; }
+.trilha span { font-size: 11px; padding: 3px 8px; border-radius: 10px; background: #ebecf0; color: var(--suave); }
+.trilha span.feita { background: #dcfff1; color: var(--ok); }
+.trilha span.atual { background: var(--primaria); color: #fff; font-weight: 600; }
+.assinantes { font-size: 13px; background: #f7f8fa; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
+.progresso { font-size: 11px; color: var(--suave); }
+.etiqueta.cinza { background: #ebecf0; color: var(--suave); }
