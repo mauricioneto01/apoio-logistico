@@ -23,6 +23,7 @@ export default function Topo({ perfil }: { perfil: Perfil | null }) {
       </nav>
       {perfil && (
         <div className="usuario">
+          <span className="avatar" aria-hidden="true">{perfil.nome.replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase()}</span>
           <span>{perfil.nome}</span>
           <button onClick={() => supabase().auth.signOut()}>Sair</button>
         </div>

@@ -163,6 +163,7 @@ export default function Quadro() {
             return (
               <section
                 key={etapa.id}
+                data-etapa={etapa.id}
                 className={`coluna ${sobre === etapa.id ? "sobre" : ""}`}
                 onDragOver={(e) => { e.preventDefault(); setSobre(etapa.id); }}
                 onDragLeave={() => setSobre(null)}
