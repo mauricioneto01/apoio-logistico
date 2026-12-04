@@ -131,3 +131,13 @@ tr.parado td { background: var(--alerta-fundo); }
 .assinantes { font-size: 13px; background: #f7f8fa; border-radius: 6px; padding: 8px 10px; margin-top: 8px; }
 .progresso { font-size: 11px; color: var(--suave); }
 .etiqueta.cinza { background: #ebecf0; color: var(--suave); }
+.grupo-checklist { padding: 8px 0 4px; border-top: 1px solid var(--borda); }
+.grupo-checklist:first-of-type { border-top: 0; }
+.grupo-checklist h3 { font-size: 13px; margin: 4px 0 8px; color: var(--suave); }
+.grupo-checklist.atual h3 { color: var(--primaria); }
+.item-checklist { display: grid; grid-template-columns: 1fr 130px 150px; gap: 8px; align-items: center; padding: 4px 0; }
+.item-checklist .texto { font-size: 14px; }
+.item-checklist.feito .texto { color: var(--suave); }
+.item-checklist select.pend { color: var(--pendente); font-weight: 600; }
+.item-checklist select.ok { color: var(--ok); font-weight: 600; }
+@media (max-width: 640px) { .item-checklist { grid-template-columns: 1fr 1fr; } .item-checklist .texto { grid-column: 1 / -1; } }

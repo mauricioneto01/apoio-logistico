@@ -27,7 +27,8 @@ export interface Processo {
   responsavel_id: string;
   etapa: Etapa;
   status: "pendente" | "resolvido";
-  checklist: Record<string, boolean>;
+  /** Chave "etapa.item" → situação do item. (Valores antigos `true` contam como finalizado.) */
+  checklist: Record<string, boolean | EstadoItem>;
   analista_licitacao: string | null;
   fornecedor: string | null;
   valor: number | null;
@@ -65,6 +66,11 @@ export interface EventoHistorico {
   usuario_id: string | null;
   acao: string;
   criado_em: string;
+}
+
+export interface EstadoItem {
+  status: "pendente" | "finalizado";
+  data: string | null;
 }
 
 export interface ItemChecklist {
@@ -190,13 +196,24 @@ export function defEtapa(e: Etapa) {
   return ETAPAS.find((x) => x.id === e)!;
 }
 
+export function itensDaEtapa(etapa: Etapa, documentoFinal: string | null) {
+  return defEtapa(etapa).checklist.filter((i) => !i.so || i.so === documentoFinal);
+}
+
 export function itensChecklist(p: Pick<Processo, "etapa" | "documento_final">) {
-  return defEtapa(p.etapa).checklist.filter((i) => !i.so || i.so === p.documento_final);
+  return itensDaEtapa(p.etapa, p.documento_final);
+}
+
+export function estadoItem(p: Pick<Processo, "checklist">, chave: string): EstadoItem {
+  const v = p.checklist?.[chave];
+  if (v === true) return { status: "finalizado", data: null };
+  if (v && typeof v === "object") return v;
+  return { status: "pendente", data: null };
 }
 
 export function progressoChecklist(p: Processo) {
   const itens = itensChecklist(p);
-  const feitos = itens.filter((i) => p.checklist?.[`${p.etapa}.${i.id}`]).length;
+  const feitos = itens.filter((i) => estadoItem(p, `${p.etapa}.${i.id}`).status === "finalizado").length;
   return { feitos, total: itens.length };
 }
 
