@@ -8,7 +8,7 @@ import { useSessao } from "@/lib/useSessao";
 import SeletorDocumentos from "@/components/SeletorDocumentos";
 import {
   CATEGORIAS_ANEXO, DOCUMENTOS_FINAIS, ETAPAS, MODALIDADES, assinantes, defEtapa, diasDesde, estaParado,
-  estadoItem, formatarData, itensChecklist, itensDaEtapa, nomeEtapa, proximaEtapa,
+  estadoItem, extras, formatarData, itensChecklist, itensDaEtapa, nomeEtapa, proximaEtapa,
   type Anexo, type EstadoItem, type Etapa, type EventoHistorico, type Perfil, type Processo,
 } from "@/lib/tipos";
 
@@ -37,6 +37,7 @@ export default function DetalheProcesso() {
   const [categoria, setCategoria] = useState("ETP");
   const [enviando, setEnviando] = useState(false);
   const [naoEncontrado, setNaoEncontrado] = useState(false);
+  const [novoItem, setNovoItem] = useState("");
 
   const carregar = useCallback(async () => {
     const db = supabase();
@@ -71,7 +72,6 @@ export default function DetalheProcesso() {
       fornecedor: form.fornecedor || null,
       analista_licitacao: form.analista_licitacao || null,
       etapa: form.etapa,
-      status: form.status,
       responsavel_id: form.responsavel_id,
       data_orcamento: form.data_orcamento || null,
       data_envio_licitacao: form.data_envio_licitacao || null,
@@ -96,6 +96,27 @@ export default function DetalheProcesso() {
     setProc({ ...proc, checklist });
     const { error } = await supabase().from("processos").update({ checklist }).eq("id", id);
     if (error) { setErro(error.message); carregar(); }
+  }
+
+  async function salvarChecklist(checklist: Processo["checklist"]) {
+    if (!proc) return;
+    setProc({ ...proc, checklist });
+    const { error } = await supabase().from("processos").update({ checklist }).eq("id", id);
+    if (error) { setErro(error.message); carregar(); }
+  }
+
+  function adicionarExtra() {
+    if (!proc || !novoItem.trim()) return;
+    const lista = [...extras(proc), { id: crypto.randomUUID().slice(0, 8), texto: novoItem.trim() }];
+    setNovoItem("");
+    salvarChecklist({ ...(proc.checklist ?? {}), _extras: lista });
+  }
+
+  function removerExtra(xid: string) {
+    if (!proc || !confirm("Remover este item do checklist?")) return;
+    const c = { ...(proc.checklist ?? {}), _extras: extras(proc).filter((x) => x.id !== xid) };
+    delete (c as Record<string, unknown>)[`extra.${xid}`];
+    salvarChecklist(c);
   }
 
   async function irPara(etapa: Etapa) {
@@ -216,39 +237,6 @@ export default function DetalheProcesso() {
               </div>
             </section>
 
-            <section className="caixa">
-              <h2>Checklist do processo</h2>
-              {ETAPAS.filter((e) => itensDaEtapa(e.id, proc.documento_final).length > 0).map((e) => {
-                const atual = e.id === proc.etapa;
-                return (
-                  <div key={e.id} className={`grupo-checklist ${atual ? "atual" : ""}`}>
-                    <h3>{e.nome}{atual && <span className="etiqueta" style={{ marginLeft: 8 }}>etapa atual</span>}</h3>
-                    {itensDaEtapa(e.id, proc.documento_final).map((i) => {
-                      const chave = `${e.id}.${i.id}`;
-                      const est = estadoItem(proc, chave);
-                      const fin = est.status === "finalizado";
-                      return (
-                        <div key={i.id} className={`item-checklist ${fin ? "feito" : ""}`}>
-                          <label className="marcar">
-                            <input type="checkbox" checked={fin}
-                              onChange={(ev) => marcar(chave, ev.target.checked
-                                ? { status: "finalizado", data: new Date().toLocaleDateString("sv-SE") }
-                                : { status: "pendente", data: null })} />
-                            <span className="texto">{i.texto}</span>
-                          </label>
-                          {fin && <span className="concluido">Concluído</span>}
-                          <input type="date" title="Data de conclusão (preenchida ao marcar; pode alterar)" value={est.data ?? ""}
-                            onChange={(ev) => marcar(chave, ev.target.value
-                              ? { status: "finalizado", data: ev.target.value }
-                              : { status: fin ? "finalizado" : "pendente", data: null })} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </section>
-
             <form className="caixa" onSubmit={salvar}>
               <h2>Dados do processo</h2>
               <div className="grade-form">
@@ -281,13 +269,6 @@ export default function DetalheProcesso() {
                   <label>Etapa</label>
                   <select value={form.etapa} onChange={(e) => campo("etapa", e.target.value as Processo["etapa"])}>
                     {ETAPAS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label>Status</label>
-                  <select value={form.status} onChange={(e) => campo("status", e.target.value as Processo["status"])}>
-                    <option value="pendente">Pendente</option>
-                    <option value="resolvido">Resolvido</option>
                   </select>
                 </div>
                 <div>
@@ -362,6 +343,33 @@ export default function DetalheProcesso() {
             </form>
 
             <section className="caixa">
+              <h2>Checklist do processo</h2>
+              <p className="suave" style={{ marginTop: -6 }}>Marque a caixinha quando concluir. A data entra sozinha e pode ser alterada.</p>
+              {ETAPAS.filter((e) => itensDaEtapa(e.id, proc.documento_final).length > 0).map((e) => {
+                const atual = e.id === proc.etapa;
+                return (
+                  <div key={e.id} className={`grupo-checklist ${atual ? "atual" : ""}`}>
+                    <h3>{e.nome}{atual && <span className="etiqueta" style={{ marginLeft: 8 }}>etapa atual</span>}</h3>
+                    {itensDaEtapa(e.id, proc.documento_final).map((i) => (
+                      <LinhaChecklist key={i.id} texto={i.texto} chave={`${e.id}.${i.id}`} proc={proc} marcar={marcar} />
+                    ))}
+                  </div>
+                );
+              })}
+              <div className="grupo-checklist">
+                <h3>Itens adicionados por você</h3>
+                {extras(proc).map((x) => (
+                  <LinhaChecklist key={x.id} texto={x.texto} chave={`extra.${x.id}`} proc={proc} marcar={marcar}
+                    remover={() => removerExtra(x.id)} />
+                ))}
+                <form className="linha" style={{ marginTop: 8 }} onSubmit={(ev) => { ev.preventDefault(); adicionarExtra(); }}>
+                  <input style={{ flex: 1 }} value={novoItem} onChange={(ev) => setNovoItem(ev.target.value)} placeholder="Novo item do checklist (ex.: Conferir CNPJ do fornecedor)" />
+                  <button disabled={!novoItem.trim()}>+ Adicionar</button>
+                </form>
+              </div>
+            </section>
+
+            <section className="caixa">
               <h2>Anexos ({anexos.length})</h2>
               <div className="linha" style={{ marginBottom: 12 }}>
                 <div style={{ minWidth: 180 }}>
@@ -407,5 +415,33 @@ export default function DetalheProcesso() {
         </div>
       </main>
     </>
+  );
+}
+
+function LinhaChecklist({ texto, chave, proc, marcar, remover }: {
+  texto: string;
+  chave: string;
+  proc: Processo;
+  marcar: (chave: string, valor: EstadoItem) => void;
+  remover?: () => void;
+}) {
+  const est = estadoItem(proc, chave);
+  const fin = est.status === "finalizado";
+  return (
+    <div className={`item-checklist ${fin ? "feito" : ""}`}>
+      <label className="marcar">
+        <input type="checkbox" checked={fin}
+          onChange={(ev) => marcar(chave, ev.target.checked
+            ? { status: "finalizado", data: new Date().toLocaleDateString("sv-SE") }
+            : { status: "pendente", data: null })} />
+        <span className="texto">{texto}</span>
+        {remover && <button type="button" className="remover-item" title="Remover item" onClick={(ev) => { ev.preventDefault(); remover(); }}>✕</button>}
+      </label>
+      {fin && <span className="concluido">Concluído</span>}
+      <input type="date" title="Data de conclusão (preenchida ao marcar; pode alterar)" value={est.data ?? ""}
+        onChange={(ev) => marcar(chave, ev.target.value
+          ? { status: "finalizado", data: ev.target.value }
+          : { status: fin ? "finalizado" : "pendente", data: null })} />
+    </div>
   );
 }

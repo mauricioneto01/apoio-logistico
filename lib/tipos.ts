@@ -28,7 +28,7 @@ export interface Processo {
   etapa: Etapa;
   status: "pendente" | "resolvido";
   /** Chave "etapa.item" → situação do item. (Valores antigos `true` contam como finalizado.) */
-  checklist: Record<string, boolean | EstadoItem>;
+  checklist: Record<string, boolean | EstadoItem | ItemExtra[]>;
   analista_licitacao: string | null;
   fornecedor: string | null;
   valor: number | null;
@@ -71,6 +71,17 @@ export interface EventoHistorico {
 export interface EstadoItem {
   status: "pendente" | "finalizado";
   data: string | null;
+}
+
+/** Item de checklist criado pela própria pessoa no processo. */
+export interface ItemExtra {
+  id: string;
+  texto: string;
+}
+
+export function extras(p: Pick<Processo, "checklist">): ItemExtra[] {
+  const v = p.checklist?._extras;
+  return Array.isArray(v) ? v : [];
 }
 
 export interface ItemChecklist {
@@ -207,7 +218,7 @@ export function itensChecklist(p: Pick<Processo, "etapa" | "documento_final">) {
 export function estadoItem(p: Pick<Processo, "checklist">, chave: string): EstadoItem {
   const v = p.checklist?.[chave];
   if (v === true) return { status: "finalizado", data: null };
-  if (v && typeof v === "object") return v;
+  if (v && typeof v === "object" && !Array.isArray(v)) return v;
   return { status: "pendente", data: null };
 }
 
