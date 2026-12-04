@@ -161,3 +161,14 @@ tr.critico td, tr.vencido td { background: #fff6f5; }
 .resumo-orc b { font-size: 15px; }
 .botoes-email { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .aviso.perigo { background: #fff6f5; border-color: var(--perigo); }
+
+/* Orçamentos: três fornecedores */
+.fornecedores-slots { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.fornecedores-slots .slot { font-size: 12px; padding: 4px 10px; border-radius: 12px; background: #ebecf0; color: var(--suave); }
+.fornecedores-slots .slot.ok { background: #dcfff1; color: var(--ok); font-weight: 600; }
+
+/* Normas */
+.norma { border-top: 1px solid var(--borda, #dfe1e6); padding: 12px 0; }
+.norma:first-of-type { border-top: 0; }
+.norma h3 { margin: 0 0 4px; font-size: 15px; }
+.norma p { margin: 4px 0; white-space: pre-wrap; }

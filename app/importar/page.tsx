@@ -7,9 +7,10 @@ import { useSessao } from "@/lib/useSessao";
 import { DOCUMENTOS, formatarData, formatarValor, nomeEtapa, type Etapa, type Perfil } from "@/lib/tipos";
 import {
   CAMPOS_CONTRATO, CAMPOS_PROCESSO, acharPessoa, lerArquivo, lerData, lerDocumentoFinal, lerEtapa,
-  lerModalidade, lerTexto, lerValor, sugerirMapeamento, type CampoImport, type Linha,
+  lerModalidade, lerTexto, lerValor, modeloCsv, sugerirMapeamento, type CampoImport, type Linha,
 } from "@/lib/importar";
 import { notificar } from "@/lib/notificar";
+import { useListas } from "@/lib/useListas";
 
 type Tipo = "processos" | "contratos";
 
@@ -24,6 +25,16 @@ export default function Importar() {
   const [erro, setErro] = useState("");
   const [msg, setMsg] = useState("");
   const [importando, setImportando] = useState(false);
+  const listas = useListas();
+
+  function baixarModelo() {
+    const blob = new Blob([modeloCsv(campos)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = tipo === "processos" ? "modelo-importacao-processos.csv" : "modelo-importacao-contratos.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
 
   const campos: CampoImport[] = tipo === "processos" ? CAMPOS_PROCESSO : CAMPOS_CONTRATO;
   const cabecalhos = useMemo(() => (linhas[0] ?? []).map((c, i) => (lerTexto(c) ?? `Coluna ${i + 1}`)), [linhas]);
@@ -61,14 +72,14 @@ export default function Importar() {
     if (tipo === "processos") {
       const titulo = lerTexto(celula(l, "titulo"));
       if (!titulo) return { motivo: "sem objeto" };
-      const modalidade = lerModalidade(celula(l, "modalidade"));
+      const modalidade = lerModalidade(celula(l, "modalidade"), listas.modalidades);
       return {
         registro: {
           titulo,
           numero: lerTexto(celula(l, "numero")),
           modalidade,
           documentos: modalidade === "Nova contratação" ? [DOCUMENTOS[0], DOCUMENTOS[2]] : [DOCUMENTOS[3]],
-          documento_final: lerDocumentoFinal(celula(l, "documento_final")) ?? (modalidade === "Aditamento" ? "Termo Aditivo" : null),
+          documento_final: lerDocumentoFinal(celula(l, "documento_final"), listas.documentosFinais) ?? (modalidade === "Aditamento" ? "Termo Aditivo" : null),
           etapa: lerEtapa(celula(l, "etapa")),
           fornecedor: lerTexto(celula(l, "fornecedor")),
           valor: lerValor(celula(l, "valor")),
@@ -102,7 +113,7 @@ export default function Importar() {
   const convertidas = useMemo(
     () => (perfil ? dados.map(converter) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dados, mapa, tipo, responsavel, equipe, perfil, ehGestora]
+    [dados, mapa, tipo, responsavel, equipe, perfil, ehGestora, listas.modalidades, listas.documentosFinais]
   );
   const validas = convertidas.filter((c) => c.registro);
   const descartadas = convertidas.map((c, i) => ({ ...c, linha: i + 2 })).filter((c) => !c.registro);
@@ -144,6 +155,15 @@ export default function Importar() {
           Você confere como cada coluna foi entendida antes de importar, e nada é gravado até clicar em <b>Importar</b>.
           {ehGestora ? " Os itens vão para a pessoa da coluna “Responsável” (ou para quem você escolher abaixo)." : " Os itens ficam como seus."}
         </div>
+
+        <section className="caixa">
+          <h2>Modelo padrão</h2>
+          <p className="suave" style={{ marginTop: -6 }}>
+            Baixe o modelo, preencha uma linha por {tipo === "processos" ? "processo" : "contrato"} (apague a linha de exemplo) e envie de volta.
+            Não troque os títulos das colunas e escreva as datas como dia/mês/ano (15/01/2027). Com o modelo, o sistema reconhece tudo sozinho.
+          </p>
+          <button type="button" onClick={baixarModelo}>⬇ Baixar modelo de {tipo === "processos" ? "processos" : "contratos"} (.csv, abre no Excel)</button>
+        </section>
 
         <section className="caixa">
           <div className="filtros" style={{ marginBottom: 0 }}>

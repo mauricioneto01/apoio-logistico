@@ -5,6 +5,7 @@ import Topo from "@/components/Topo";
 import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import type { Perfil } from "@/lib/tipos";
+import { CHAVES_LISTAS, PADROES_LISTAS, linhasDe } from "@/lib/useListas";
 
 const CAMPOS_EMAIL: [string, string][] = [
   ["email_licitacao", "E-mail da Licitação"],
@@ -13,12 +14,19 @@ const CAMPOS_EMAIL: [string, string][] = [
   ["email_jordani", "E-mail do Jordani"],
 ];
 
+const CAMPOS_LISTA: [string, string, string][] = [
+  [CHAVES_LISTAS.documentosFinais, "Documento final esperado", "Ex.: Contrato, Termo Aditivo, Ordem de Compra"],
+  [CHAVES_LISTAS.modalidades, "Modalidade do processo", "Ex.: Nova contratação, Renovação, Aditamento"],
+  [CHAVES_LISTAS.categoriasAnexo, "Tipo de anexo", "Ex.: ETP, FD, Orçamento, Contrato"],
+];
+
 export default function Equipe() {
   const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [equipe, setEquipe] = useState<Perfil[]>([]);
   const [erro, setErro] = useState("");
   const [cfg, setCfg] = useState<Record<string, string>>({});
   const [msgCfg, setMsgCfg] = useState("");
+  const [msgListas, setMsgListas] = useState("");
 
   const carregar = useCallback(async () => {
     const [{ data }, c] = await Promise.all([
@@ -45,6 +53,17 @@ export default function Equipe() {
     if (error) return setErro(error.message);
     setMsgCfg("E-mails salvos.");
   }
+
+  async function salvarListas(ev: React.FormEvent) {
+    ev.preventDefault();
+    setErro(""); setMsgListas("");
+    const linhas = CAMPOS_LISTA.map(([chave]) => ({ chave, valor: linhasDe(cfg[chave]).join("\n") || null }));
+    const { error } = await supabase().from("configuracoes").upsert(linhas);
+    if (error) return setErro(error.message);
+    setMsgListas("Listas salvas. Já valem para todos.");
+  }
+
+  const textoLista = (chave: string) => (cfg[chave] !== undefined && cfg[chave] !== "" ? cfg[chave] : PADROES_LISTAS[chave].join("\n"));
 
   if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
@@ -101,6 +120,26 @@ export default function Equipe() {
             {msgCfg && <span className="suave">{msgCfg}</span>}
             <span className="espaco" />
             <button className="primario">Salvar e-mails</button>
+          </div>
+        </form>
+
+        <form className="caixa" style={{ marginTop: 20 }} onSubmit={salvarListas}>
+          <h2>Listas de opções</h2>
+          <p className="suave" style={{ marginTop: -6 }}>
+            Escreva uma opção por linha para incluir, mudar ou tirar opções que aparecem nos processos. Processos antigos continuam com o que já tinham.
+          </p>
+          <div className="grade-form">
+            {CAMPOS_LISTA.map(([chave, rotulo, dica]) => (
+              <div key={chave}>
+                <label>{rotulo}</label>
+                <textarea rows={6} value={textoLista(chave)} onChange={(e) => setCfg({ ...cfg, [chave]: e.target.value })} placeholder={dica} />
+              </div>
+            ))}
+          </div>
+          <div className="linha" style={{ marginTop: 12 }}>
+            {msgListas && <span className="suave">{msgListas}</span>}
+            <span className="espaco" />
+            <button className="primario">Salvar listas</button>
           </div>
         </form>
       </main>

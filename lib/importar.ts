@@ -5,36 +5,40 @@ export type Linha = (string | number | boolean | Date | null)[];
 export interface CampoImport {
   chave: string;
   rotulo: string;
+  /** Título da coluna no modelo padrão (reconhecimento exato). */
+  modelo: string;
+  /** Exemplo para a linha de amostra do modelo. */
+  exemplo: string;
   obrigatorio?: boolean;
   /** Palavras (sem acento, minúsculas) que ajudam a reconhecer a coluna da planilha. */
   pistas: string[];
 }
 
 export const CAMPOS_PROCESSO: CampoImport[] = [
-  { chave: "titulo", rotulo: "Objeto da contratação", obrigatorio: true, pistas: ["objeto", "descricao", "titulo", "assunto", "contratacao"] },
-  { chave: "numero", rotulo: "Nº do processo", pistas: ["numero", "nº", "n do processo", "processo", "protocolo"] },
-  { chave: "modalidade", rotulo: "Modalidade (Nova contratação, Renovação, Aditamento)", pistas: ["modalidade", "tipo"] },
-  { chave: "etapa", rotulo: "Etapa / situação atual", pistas: ["etapa", "situacao", "andamento", "fase"] },
-  { chave: "fornecedor", rotulo: "Fornecedor / prestador", pistas: ["fornecedor", "prestador", "empresa", "contratada"] },
-  { chave: "valor", rotulo: "Valor (R$)", pistas: ["valor", "preco", "total"] },
-  { chave: "documento_final", rotulo: "Documento final (Contrato, Termo Aditivo, OC)", pistas: ["documento final", "documento"] },
-  { chave: "analista_licitacao", rotulo: "Analista da Licitação", pistas: ["analista", "licitacao"] },
-  { chave: "data_orcamento", rotulo: "Data do orçamento", pistas: ["data do orcamento", "orcamento"] },
-  { chave: "data_envio_licitacao", rotulo: "Envio à Licitação", pistas: ["envio", "enviado"] },
-  { chave: "prazo_entrega", rotulo: "Prazo de entrega", pistas: ["prazo", "entrega"] },
-  { chave: "observacoes", rotulo: "Observações", pistas: ["observacao", "observacoes", "obs", "anotacao"] },
-  { chave: "responsavel", rotulo: "Responsável (nome da pessoa)", pistas: ["responsavel", "analista do apoio", "colaborador", "pessoa"] },
+  { chave: "titulo", modelo: "Objeto", exemplo: "Manutenção dos elevadores da sede", rotulo: "Objeto da contratação", obrigatorio: true, pistas: ["objeto", "descricao", "titulo", "assunto", "contratacao"] },
+  { chave: "numero", modelo: "Nº do processo", exemplo: "12/2026", rotulo: "Nº do processo", pistas: ["numero", "nº", "n do processo", "processo", "protocolo"] },
+  { chave: "modalidade", modelo: "Modalidade", exemplo: "Renovação", rotulo: "Modalidade (Nova contratação, Renovação, Aditamento)", pistas: ["modalidade", "tipo"] },
+  { chave: "etapa", modelo: "Etapa", exemplo: "Em elaboração", rotulo: "Etapa / situação atual", pistas: ["etapa", "situacao", "andamento", "fase"] },
+  { chave: "fornecedor", modelo: "Fornecedor", exemplo: "Elevadores Sul Ltda", rotulo: "Fornecedor / prestador", pistas: ["fornecedor", "prestador", "empresa", "contratada"] },
+  { chave: "valor", modelo: "Valor", exemplo: "12345,67", rotulo: "Valor (R$)", pistas: ["valor", "preco", "total"] },
+  { chave: "documento_final", modelo: "Documento final", exemplo: "Termo Aditivo", rotulo: "Documento final (Contrato, Termo Aditivo, OC)", pistas: ["documento final", "documento"] },
+  { chave: "analista_licitacao", modelo: "Analista da Licitação", exemplo: "Fernanda", rotulo: "Analista da Licitação", pistas: ["analista", "licitacao"] },
+  { chave: "data_orcamento", modelo: "Data do orçamento", exemplo: "10/12/2026", rotulo: "Data do orçamento", pistas: ["data do orcamento", "orcamento"] },
+  { chave: "data_envio_licitacao", modelo: "Envio à Licitação", exemplo: "15/12/2026", rotulo: "Envio à Licitação", pistas: ["envio", "enviado"] },
+  { chave: "prazo_entrega", modelo: "Prazo de entrega", exemplo: "30/01/2027", rotulo: "Prazo de entrega", pistas: ["prazo", "entrega"] },
+  { chave: "observacoes", modelo: "Observações", exemplo: "Exemplo: apague esta linha antes de importar", rotulo: "Observações", pistas: ["observacao", "observacoes", "obs", "anotacao"] },
+  { chave: "responsavel", modelo: "Responsável", exemplo: "Carla", rotulo: "Responsável (nome da pessoa)", pistas: ["responsavel", "analista do apoio", "colaborador", "pessoa"] },
 ];
 
 export const CAMPOS_CONTRATO: CampoImport[] = [
-  { chave: "objeto", rotulo: "Objeto do contrato", obrigatorio: true, pistas: ["objeto", "descricao", "servico", "contrato"] },
-  { chave: "data_fim", rotulo: "Fim da vigência", obrigatorio: true, pistas: ["fim", "vigencia", "vencimento", "termino", "validade"] },
-  { chave: "numero", rotulo: "Nº do contrato", pistas: ["numero", "nº", "n do contrato"] },
-  { chave: "fornecedor", rotulo: "Fornecedor", pistas: ["fornecedor", "empresa", "contratada", "prestador"] },
-  { chave: "data_inicio", rotulo: "Início da vigência", pistas: ["inicio", "assinatura"] },
-  { chave: "valor", rotulo: "Valor (R$)", pistas: ["valor", "preco", "total"] },
-  { chave: "observacoes", rotulo: "Observações", pistas: ["observacao", "observacoes", "obs"] },
-  { chave: "responsavel", rotulo: "Responsável (nome da pessoa)", pistas: ["responsavel", "colaborador", "pessoa"] },
+  { chave: "objeto", modelo: "Objeto", exemplo: "Serviço de limpeza e conservação", rotulo: "Objeto do contrato", obrigatorio: true, pistas: ["objeto", "descricao", "servico", "contrato"] },
+  { chave: "data_fim", modelo: "Fim da vigência", exemplo: "31/12/2027", rotulo: "Fim da vigência", obrigatorio: true, pistas: ["fim", "vigencia", "vencimento", "termino", "validade"] },
+  { chave: "numero", modelo: "Nº do contrato", exemplo: "05/2025", rotulo: "Nº do contrato", pistas: ["numero", "nº", "n do contrato"] },
+  { chave: "fornecedor", modelo: "Fornecedor", exemplo: "Limpa Mais Ltda", rotulo: "Fornecedor", pistas: ["fornecedor", "empresa", "contratada", "prestador"] },
+  { chave: "data_inicio", modelo: "Início da vigência", exemplo: "01/01/2026", rotulo: "Início da vigência", pistas: ["inicio", "assinatura"] },
+  { chave: "valor", modelo: "Valor", exemplo: "180000,00", rotulo: "Valor (R$)", pistas: ["valor", "preco", "total"] },
+  { chave: "observacoes", modelo: "Observações", exemplo: "Exemplo: apague esta linha antes de importar", rotulo: "Observações", pistas: ["observacao", "observacoes", "obs"] },
+  { chave: "responsavel", modelo: "Responsável", exemplo: "Carla", rotulo: "Responsável (nome da pessoa)", pistas: ["responsavel", "colaborador", "pessoa"] },
 ];
 
 export const semAcento = (s: string) =>
@@ -50,7 +54,9 @@ export function sugerirMapeamento(cabecalhos: string[], campos: CampoImport[]) {
     let nota = 0;
     heads.forEach((h, i) => {
       if (usadas.has(i) || !h) return;
+      if (h === semAcento(c.modelo)) { nota = 4; melhor = i; return; }
       for (const p of c.pistas) {
+        if (nota >= 4) break;
         const pp = p.trim();
         const n = h === pp ? 3 : h.includes(pp) && pp.length > 2 ? 2 : 0;
         if (n > nota) { nota = n; melhor = i; }
@@ -106,11 +112,13 @@ function escolher(valor: string | null, opcoes: string[], padrao: string | null)
   return opcoes.find((o) => semAcento(o) === n) ?? opcoes.find((o) => n.includes(semAcento(o)) || semAcento(o).includes(n)) ?? padrao;
 }
 
-export function lerModalidade(v: unknown) {
+export function lerModalidade(v: unknown, lista: string[] = MODALIDADES) {
   const t = lerTexto(v);
+  const exata = t ? lista.find((o) => semAcento(o) === semAcento(t)) : null;
+  if (exata) return exata;
   if (t && /aditiv|aditam/i.test(t)) return "Aditamento";
   if (t && /renov|prorrog/i.test(t)) return "Renovação";
-  return escolher(t, MODALIDADES, "Nova contratação")!;
+  return escolher(t, lista, "Nova contratação")!;
 }
 
 export function lerEtapa(v: unknown) {
@@ -127,12 +135,20 @@ export function lerEtapa(v: unknown) {
   return porNome?.id ?? "elaboracao";
 }
 
-export function lerDocumentoFinal(v: unknown) {
+export function lerDocumentoFinal(v: unknown, lista: string[] = DOCUMENTOS_FINAIS) {
   const t = lerTexto(v);
   if (!t) return null;
+  const exata = lista.find((o) => semAcento(o) === semAcento(t));
+  if (exata) return exata;
   if (/aditiv/i.test(t)) return "Termo Aditivo";
   if (/\boc\b|ordem/i.test(t)) return "Ordem de Compra";
-  return escolher(t, DOCUMENTOS_FINAIS, null);
+  return escolher(t, lista, null);
+}
+
+/** Texto do modelo de planilha (CSV com ; e acentos, que o Excel brasileiro abre direto). */
+export function modeloCsv(campos: CampoImport[]) {
+  const aspas = (x: string) => (/[;"\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x);
+  return "﻿" + [campos.map((c) => c.modelo), campos.map((c) => c.exemplo)].map((l) => l.map(aspas).join(";")).join("\r\n") + "\r\n";
 }
 
 /** Procura a pessoa pelo nome (aceita só o primeiro nome). */

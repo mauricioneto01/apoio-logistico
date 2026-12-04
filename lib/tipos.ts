@@ -297,3 +297,14 @@ export function somarDias(data: string, dias: number) {
   d.setDate(d.getDate() + dias);
   return d.toLocaleDateString("sv-SE");
 }
+
+/** Quantidade de fornecedores com orçamento que a Licitação costuma pedir. */
+export const MIN_ORCAMENTOS = 3;
+
+export interface Norma {
+  id: string;
+  titulo: string;
+  categoria: string;
+  resumo: string | null;
+  link: string | null;
+}

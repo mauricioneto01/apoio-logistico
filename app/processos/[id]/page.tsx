@@ -7,11 +7,12 @@ import { supabase } from "@/lib/supabase";
 import { useSessao } from "@/lib/useSessao";
 import SeletorDocumentos from "@/components/SeletorDocumentos";
 import {
-  CATEGORIAS_ANEXO, DOCUMENTOS_FINAIS, ETAPAS, MODALIDADES, assinantes, defEtapa, diasDesde, estaParado,
+  ETAPAS, MIN_ORCAMENTOS, assinantes, defEtapa, diasDesde, estaParado,
   estadoItem, extras, formatarData, formatarValor, itensChecklist, itensDaEtapa, nomeEtapa, proximaEtapa,
   situacaoOrcamento, somarDias,
   type Anexo, type EstadoItem, type Etapa, type EventoHistorico, type Orcamento, type Perfil, type Processo,
 } from "@/lib/tipos";
+import { comAtual, useListas } from "@/lib/useListas";
 import { notificar } from "@/lib/notificar";
 import { emailDevolucaoAssinados, emailParaLicitacao, linkMailto, textoCompleto, type Config, type Email } from "@/lib/email";
 
@@ -47,6 +48,7 @@ export default function DetalheProcesso() {
   const orcVazio = () => ({ fornecedor: "", valor: "", data_orcamento: hoje(), data_validade: somarDias(hoje(), 60), observacao: "" });
   const [novoOrc, setNovoOrc] = useState(orcVazio);
   const [copiado, setCopiado] = useState("");
+  const listas = useListas();
 
   const carregar = useCallback(async () => {
     const db = supabase();
@@ -168,6 +170,8 @@ export default function DetalheProcesso() {
     const pend = itensChecklist(proc).filter((i) => estadoItem(proc, `${proc.etapa}.${i.id}`).status !== "finalizado");
     if (etapa !== "ajustes" && pend.length &&
         !confirm(`Ainda há ${pend.length} item(ns) da etapa atual sem marcar. Avançar mesmo assim?`)) return;
+    if (etapa === "analise_licitacao" && proc.etapa !== "ajustes" && proc.modalidade !== "Aditamento" && orcamentos.length < MIN_ORCAMENTOS &&
+        !confirm(`Só há ${orcamentos.length} orçamento(s) cadastrado(s). A Licitação costuma pedir pelo menos ${MIN_ORCAMENTOS} fornecedores. Enviar mesmo assim?`)) return;
     setErro(""); setMsg("");
     const extra: Partial<Processo> = {};
     // Ao voltar dos ajustes, desmarca o checklist dos ajustes para a próxima rodada
@@ -324,14 +328,14 @@ export default function DetalheProcesso() {
                 <div>
                   <label>Modalidade</label>
                   <select value={form.modalidade} onChange={(e) => campo("modalidade", e.target.value)}>
-                    {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
+                    {comAtual(listas.modalidades, form.modalidade).map((t) => <option key={t}>{t}</option>)}
                   </select>
                 </div>
                 <div>
                   <label>Documento final esperado</label>
                   <select value={form.documento_final ?? ""} onChange={(e) => campo("documento_final", e.target.value || null)}>
                     <option value="">Ainda não definido</option>
-                    {DOCUMENTOS_FINAIS.map((t) => <option key={t}>{t}</option>)}
+                    {comAtual(listas.documentosFinais, form.documento_final).map((t) => <option key={t}>{t}</option>)}
                   </select>
                 </div>
                 <div style={{ gridColumn: "1 / -1" }}>
@@ -447,7 +451,20 @@ export default function DetalheProcesso() {
             </section>
 
             <section className="caixa">
-              <h2>Orçamentos ({orcamentos.length})</h2>
+              <h2>Orçamentos ({orcamentos.length} de {MIN_ORCAMENTOS} fornecedores)</h2>
+              <div className="fornecedores-slots">
+                {Array.from({ length: Math.max(MIN_ORCAMENTOS, orcamentos.length) }).map((_, i) => (
+                  <span key={i} className={`slot ${orcamentos[i] ? "ok" : ""}`}>
+                    {orcamentos[i] ? `✔ ${orcamentos[i].fornecedor}` : `Fornecedor ${i + 1}: pendente`}
+                  </span>
+                ))}
+              </div>
+              {orcamentos.length < MIN_ORCAMENTOS && proc.modalidade !== "Aditamento" && (
+                <div className="aviso">
+                  Para a Licitação, reúna orçamentos de pelo menos {MIN_ORCAMENTOS} fornecedores (faltam {MIN_ORCAMENTOS - orcamentos.length}).
+                  Veja as regras da pesquisa de preços em <Link href="/normas">Normas e conceitos</Link>.
+                </div>
+              )}
               {orcamentos.length > 0 && (() => {
                 const valores = orcamentos.map((o) => Number(o.valor));
                 const menor = orcamentos[valores.indexOf(Math.min(...valores))];
@@ -485,7 +502,7 @@ export default function DetalheProcesso() {
               {orcamentos.length === 0 && <p className="suave">Nenhum orçamento cadastrado. Cadastre cada cotação para ver o menor valor, a média e quando vencem.</p>}
               <form className="grade-form" style={{ marginTop: 12 }} onSubmit={adicionarOrcamento}>
                 <div>
-                  <label>Fornecedor</label>
+                  <label>Novo fornecedor</label>
                   <input required value={novoOrc.fornecedor} onChange={(e) => setNovoOrc({ ...novoOrc, fornecedor: e.target.value })} />
                 </div>
                 <div>
@@ -503,7 +520,7 @@ export default function DetalheProcesso() {
                 </div>
                 <div style={{ gridColumn: "1 / -1" }} className="linha">
                   <input style={{ flex: 1 }} placeholder="Observação (opcional)" value={novoOrc.observacao} onChange={(e) => setNovoOrc({ ...novoOrc, observacao: e.target.value })} />
-                  <button disabled={!novoOrc.fornecedor.trim() || !novoOrc.valor}>+ Adicionar orçamento</button>
+                  <button disabled={!novoOrc.fornecedor.trim() || !novoOrc.valor}>+ Novo fornecedor</button>
                 </div>
               </form>
             </section>
@@ -514,7 +531,7 @@ export default function DetalheProcesso() {
                 <div style={{ minWidth: 180 }}>
                   <label>Tipo do documento</label>
                   <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-                    {CATEGORIAS_ANEXO.map((c) => <option key={c}>{c}</option>)}
+                    {listas.categoriasAnexo.map((c) => <option key={c}>{c}</option>)}
                   </select>
                 </div>
                 <div style={{ flex: 1 }}>

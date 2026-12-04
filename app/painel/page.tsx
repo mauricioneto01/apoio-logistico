@@ -3,9 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Topo from "@/components/Topo";
 import { supabase } from "@/lib/supabase";
+import { useListas } from "@/lib/useListas";
 import { useSessao } from "@/lib/useSessao";
 import {
-  DIAS_PARADO, ETAPAS, MODALIDADES, diasDesde, progressoChecklist, siglaDocumento, estaParado, formatarData, formatarValor, nomeEtapa,
+  DIAS_PARADO, ETAPAS, diasDesde, progressoChecklist, siglaDocumento, estaParado, formatarData, formatarValor, nomeEtapa,
   situacaoContrato, type Contrato, type Perfil, type Processo,
 } from "@/lib/tipos";
 
@@ -16,6 +17,7 @@ export default function Painel() {
   const [processos, setProcessos] = useState<Processo[]>([]);
   const [equipe, setEquipe] = useState<Perfil[]>([]);
   const [contratos, setContratos] = useState<Contrato[]>([]);
+  const listas = useListas();
 
   const [fPessoa, setFPessoa] = useState("");
   const [fStatus, setFStatus] = useState("");
@@ -106,7 +108,7 @@ export default function Painel() {
             <label>Modalidade</label>
             <select value={fTipo} onChange={(e) => setFTipo(e.target.value)}>
               <option value="">Todas</option>
-              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
+              {listas.modalidades.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>

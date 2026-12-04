@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Topo from "@/components/Topo";
 import NovoProcesso from "@/components/NovoProcesso";
 import { supabase } from "@/lib/supabase";
+import { useListas } from "@/lib/useListas";
 import { notificar } from "@/lib/notificar";
 import { useSessao } from "@/lib/useSessao";
 import {
-  ETAPAS, MODALIDADES, DOCUMENTOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
+  ETAPAS, DOCUMENTOS, MIN_ORCAMENTOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
   nomeEtapa, progressoChecklist, siglaDocumento, situacaoContrato, situacaoOrcamento,
   type Contrato, type Etapa, type Perfil, type Processo,
 } from "@/lib/tipos";
@@ -23,6 +24,8 @@ export default function Quadro() {
   const [sobre, setSobre] = useState<Etapa | null>(null);
   const [contratos, setContratos] = useState<Contrato[]>([]);
   const [orcVencido, setOrcVencido] = useState<Set<string>>(new Set());
+  const [qtdOrc, setQtdOrc] = useState<Record<string, number>>({});
+  const listas = useListas();
 
   const [fPessoa, setFPessoa] = useState("");
   const [fModalidade, setFModalidade] = useState("");
@@ -39,6 +42,9 @@ export default function Quadro() {
       supabase().from("orcamentos").select("processo_id, data_validade"),
     ]);
     setContratos((ct.data ?? []) as Contrato[]);
+    const cont: Record<string, number> = {};
+    ((oc.data ?? []) as { processo_id: string }[]).forEach((o) => { cont[o.processo_id] = (cont[o.processo_id] ?? 0) + 1; });
+    setQtdOrc(cont);
     setOrcVencido(new Set(((oc.data ?? []) as { processo_id: string; data_validade: string | null }[])
       .filter((o) => situacaoOrcamento(o).classe === "vencido").map((o) => o.processo_id)));
     if (pr.error) setErro(pr.error.message);
@@ -122,7 +128,7 @@ export default function Quadro() {
             <label>Modalidade</label>
             <select value={fModalidade} onChange={(e) => setFModalidade(e.target.value)}>
               <option value="">Todas</option>
-              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
+              {listas.modalidades.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
@@ -179,6 +185,9 @@ export default function Quadro() {
                         {p.documento_final && <span className="etiqueta cinza">{p.documento_final}</span>}
                         {p.rodadas_ajuste > 0 && <span className="etiqueta pendente">{p.rodadas_ajuste} ajuste(s)</span>}
                         {parado && <span className="etiqueta parado">Parado {diasDesde(p.etapa_alterada_em)}d</span>}
+                        {p.etapa === "elaboracao" && (qtdOrc[p.id] ?? 0) < MIN_ORCAMENTOS && p.modalidade !== "Aditamento" && (
+                          <span className="etiqueta pendente">Orçamentos {qtdOrc[p.id] ?? 0}/{MIN_ORCAMENTOS}</span>
+                        )}
                         {orcVencido.has(p.id) && p.etapa !== "concluido" && <span className="etiqueta parado">Orçamento vencido</span>}
                       </div>
                       <Link href={`/processos/${p.id}`} className="titulo" onClick={(e) => e.stopPropagation()}>

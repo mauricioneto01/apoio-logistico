@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { notificar } from "@/lib/notificar";
 import { supabase } from "@/lib/supabase";
-import { DOCUMENTOS, DOCUMENTOS_FINAIS, MODALIDADES, type Perfil } from "@/lib/tipos";
+import { DOCUMENTOS, type Perfil } from "@/lib/tipos";
+import { useListas } from "@/lib/useListas";
 import SeletorDocumentos from "./SeletorDocumentos";
 
 export default function NovoProcesso({
@@ -23,6 +24,7 @@ export default function NovoProcesso({
   const [dataOrcamento, setDataOrcamento] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const listas = useListas();
 
   function mudarModalidade(m: string) {
     setModalidade(m);
@@ -75,7 +77,7 @@ export default function NovoProcesso({
           <div>
             <label>Modalidade</label>
             <select value={modalidade} onChange={(e) => mudarModalidade(e.target.value)}>
-              {MODALIDADES.map((t) => <option key={t}>{t}</option>)}
+              {listas.modalidades.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div style={{ gridColumn: "1 / -1" }}>
@@ -86,7 +88,7 @@ export default function NovoProcesso({
             <label>Documento final esperado</label>
             <select value={documentoFinal} onChange={(e) => setDocumentoFinal(e.target.value)}>
               <option value="">Ainda não definido</option>
-              {DOCUMENTOS_FINAIS.map((t) => <option key={t}>{t}</option>)}
+              {listas.documentosFinais.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
           <div>
