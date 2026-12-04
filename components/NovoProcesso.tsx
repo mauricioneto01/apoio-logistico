@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { notificar } from "@/lib/notificar";
 import { supabase } from "@/lib/supabase";
 import { DOCUMENTOS, DOCUMENTOS_FINAIS, MODALIDADES, type Perfil } from "@/lib/tipos";
 import SeletorDocumentos from "./SeletorDocumentos";
@@ -53,6 +54,7 @@ export default function NovoProcesso({
       .single();
     setSalvando(false);
     if (error) return setErro(error.message);
+    notificar({ processoId: data.id, acao: "Processo criado" });
     aoCriar(data.id);
   }
 

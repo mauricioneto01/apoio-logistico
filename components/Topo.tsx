@@ -16,6 +16,7 @@ export default function Topo({ perfil }: { perfil: Perfil | null }) {
       <nav>
         {link("/", gestora ? "Quadro geral" : "Meus processos")}
         {link("/contratos", "Contratos")}
+        {link("/importar", "Importar")}
         {gestora && link("/painel", "Painel do gestor")}
         {gestora && link("/equipe", "Equipe")}
       </nav>

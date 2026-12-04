@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import Topo from "@/components/Topo";
 import NovoProcesso from "@/components/NovoProcesso";
 import { supabase } from "@/lib/supabase";
+import { notificar } from "@/lib/notificar";
 import { useSessao } from "@/lib/useSessao";
 import {
   ETAPAS, MODALIDADES, DOCUMENTOS, DIAS_PARADO, diasDesde, estaParado, formatarData,
-  progressoChecklist, siglaDocumento, situacaoContrato, situacaoOrcamento,
+  nomeEtapa, progressoChecklist, siglaDocumento, situacaoContrato, situacaoOrcamento,
   type Contrato, type Etapa, type Perfil, type Processo,
 } from "@/lib/tipos";
 
@@ -68,6 +69,7 @@ export default function Quadro() {
     const { data, error } = await supabase().from("processos").update({ etapa }).eq("id", id).select().single();
     if (error) { setErro(error.message); carregar(); return; }
     setProcessos((lista) => lista.map((p) => (p.id === id ? (data as Processo) : p)));
+    notificar({ processoId: id, acao: `Etapa: ${nomeEtapa(atual.etapa)} → ${nomeEtapa(etapa)}` });
   }
 
   if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;

@@ -68,3 +68,17 @@ npm run dev                  # abre em http://localhost:3000
 - Etapas, textos e checklists: `ETAPAS` em `lib/tipos.ts`.
 - Documentos, modalidades e categorias de anexo: `DOCUMENTOS`, `MODALIDADES` e `CATEGORIAS_ANEXO` em `lib/tipos.ts`
   (e as listas correspondentes no `check` do SQL).
+
+## Aviso por e-mail ao gestor
+
+Quando um colega altera um processo (cria, muda de etapa, salva dados, anexa arquivo, cadastra orçamento), o gestor recebe um e-mail.
+Para ativar, crie uma conta gratuita em resend.com e, no Vercel (Settings → Environment Variables), cadastre:
+
+- `RESEND_API_KEY`: a chave criada no Resend (nunca coloque no código).
+- `NOTIFY_FROM` (opcional): remetente, ex.: `Setor de Apoio <aviso@seudominio.gov.br>`. Sem isso, usa `onboarding@resend.dev`, que só entrega para o e-mail dono da conta Resend.
+
+Depois faça um novo deploy. Alterações feitas pelo próprio gestor não geram aviso.
+
+## Importar planilha
+
+Menu **Importar**: aceita .xlsx ou .csv com títulos na primeira linha, mostra como cada coluna foi entendida e só grava ao clicar em Importar.

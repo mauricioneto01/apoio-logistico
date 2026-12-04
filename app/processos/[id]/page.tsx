@@ -12,6 +12,7 @@ import {
   situacaoOrcamento, somarDias,
   type Anexo, type EstadoItem, type Etapa, type EventoHistorico, type Orcamento, type Perfil, type Processo,
 } from "@/lib/tipos";
+import { notificar } from "@/lib/notificar";
 import { emailDevolucaoAssinados, emailParaLicitacao, linkMailto, textoCompleto, type Config, type Email } from "@/lib/email";
 
 function limparNome(nome: string) {
@@ -100,6 +101,7 @@ export default function DetalheProcesso() {
     setSalvando(false);
     if (error) return setErro(error.message);
     setMsg("Alterações salvas.");
+    notificar({ processoId: id, acao: "Dados do processo atualizados" });
     carregar();
   }
 
@@ -144,6 +146,7 @@ export default function DetalheProcesso() {
       observacao: novoOrc.observacao.trim() || null,
     });
     if (error) return setErro(error.message);
+    notificar({ processoId: id, acao: `Orçamento cadastrado: ${novoOrc.fornecedor.trim()}` });
     setNovoOrc(orcVazio());
     carregar();
   }
@@ -175,6 +178,7 @@ export default function DetalheProcesso() {
     }
     const { error } = await supabase().from("processos").update({ etapa, ...extra }).eq("id", id);
     if (error) return setErro(error.message);
+    notificar({ processoId: id, acao: `Etapa: ${nomeEtapa(proc.etapa)} → ${nomeEtapa(etapa)}` });
     carregar();
   }
 
@@ -191,6 +195,7 @@ export default function DetalheProcesso() {
       if (ins.error) setErro(ins.error.message);
     }
     setEnviando(false);
+    notificar({ processoId: id, acao: `${arquivos.length} anexo(s) enviado(s)` });
     carregar();
   }
 
