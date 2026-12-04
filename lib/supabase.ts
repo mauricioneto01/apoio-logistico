@@ -1,10 +1,10 @@
 import { createBrowserClient } from "@supabase/ssr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Projeto Supabase "apoio-logistico". A chave publicável é feita para ficar no navegador;
+// Projeto Supabase "Projeto de mauricioneto01". A chave publicável é feita para ficar no navegador;
 // a segurança dos dados vem das regras de acesso (RLS) do banco.
-const URL_PADRAO = "https://fwnuygbwkwizzsjoasru.supabase.co";
-const CHAVE_PUBLICA_PADRAO = "sb_publishable_OnYvKGf0-RdqD2APtuYgbQ_W0HX6Qmn";
+const URL_PADRAO = "https://qxngisywvjflafjkdihu.supabase.co";
+const CHAVE_PUBLICA_PADRAO = "sb_publishable_NXy_yhtjD3UxI8pcLfCcLQ_Xfyj9LZ";
 
 let client: SupabaseClient | null = null;
 

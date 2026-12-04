@@ -29,7 +29,7 @@ do CRECI/SC, desde a elaboração até o retorno da licitação e a revisão do 
 ### 1. Banco de dados (Supabase)
 
 Rode o arquivo `supabase/migrations/0001_schema.sql` no **SQL Editor** do projeto Supabase
-(já aplicado no projeto `apoio-logistico`, se você está usando ele).
+(já aplicado no projeto `mauricioneto01's Project`, id `qxngisywvjflafjkdihu`).
 
 Em **Authentication → Sign In / Providers**, desative **Allow new users to sign up**, para que só
 quem você cadastrar consiga entrar.
