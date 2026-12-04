@@ -20,7 +20,7 @@ export default function Topo({ perfil }: { perfil: Perfil | null }) {
       </nav>
       {perfil && (
         <div className="usuario">
-          <span>{perfil.nome} {gestora && "(gestora)"}</span>
+          <span>{perfil.nome}</span>
           <button onClick={() => supabase().auth.signOut()}>Sair</button>
         </div>
       )}
