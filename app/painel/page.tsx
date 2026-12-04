@@ -51,7 +51,7 @@ export default function Painel() {
 
   if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
-  if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para a gestora do setor.</p><Link href="/">Voltar</Link></main></>;
+  if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para o gestor do setor.</p><Link href="/">Voltar</Link></main></>;
 
   const abertos = filtrados.filter((p) => p.etapa !== "concluido");
   const parados = abertos.filter(estaParado).sort((a, b) => a.etapa_alterada_em.localeCompare(b.etapa_alterada_em));
@@ -81,7 +81,7 @@ export default function Painel() {
       <Topo perfil={perfil} />
       <main>
         <div className="linha" style={{ marginBottom: 12 }}>
-          <h1 style={{ margin: 0 }}>Painel da gestora</h1>
+          <h1 style={{ margin: 0 }}>Painel do gestor</h1>
           <span className="espaco" />
           <button onClick={exportarCsv}>Exportar planilha (CSV)</button>
         </div>

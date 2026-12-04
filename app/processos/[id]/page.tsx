@@ -282,7 +282,7 @@ export default function DetalheProcesso() {
                     </>}
                     {(faltaCfg || (mostrarDevol && !proc.email_analista_licitacao)) && (
                       <small className="suave" style={{ width: "100%" }}>
-                        {faltaCfg ? "Os e-mails da Licitação, Doriellen e Aline ainda não foram cadastrados (a gestora preenche em Equipe). " : ""}
+                        {faltaCfg ? "Os e-mails da Licitação, Doriellen e Aline ainda não foram cadastrados (o gestor preenche em Equipe). " : ""}
                         {mostrarDevol && !proc.email_analista_licitacao ? "Preencha o e-mail do analista nos dados do processo para a devolução ir direto a ele." : ""}
                       </small>
                     )}

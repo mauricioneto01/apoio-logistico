@@ -10,7 +10,7 @@ const CAMPOS_EMAIL: [string, string][] = [
   ["email_licitacao", "E-mail da Licitação"],
   ["email_doriellen", "E-mail da Doriellen"],
   ["email_aline", "E-mail da Aline"],
-  ["email_jordani", "E-mail do(a) Jordani"],
+  ["email_jordani", "E-mail do Jordani"],
 ];
 
 export default function Equipe() {
@@ -48,7 +48,7 @@ export default function Equipe() {
 
   if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
-  if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para a gestora do setor.</p><Link href="/">Voltar</Link></main></>;
+  if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para o gestor do setor.</p><Link href="/">Voltar</Link></main></>;
 
   return (
     <>
@@ -73,7 +73,7 @@ export default function Equipe() {
                   <td>
                     <select value={p.papel} disabled={p.id === perfil.id} onChange={(e) => atualizar(p.id, { papel: e.target.value as Perfil["papel"] })}>
                       <option value="colaborador">Colaborador(a): vê só os próprios processos</option>
-                      <option value="gestora">Gestora: vê todos</option>
+                      <option value="gestora">Gestor(a): vê todos</option>
                     </select>
                   </td>
                   <td>
