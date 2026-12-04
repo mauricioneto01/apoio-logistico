@@ -12,7 +12,7 @@ import {
 type CampoData = "data_orcamento" | "data_envio_licitacao" | "data_aprovacao_licitacao" | "data_devolucao_assinados" | "data_recebimento_final" | "data_conclusao" | "criado_em";
 
 export default function Painel() {
-  const { perfil, carregando, ehGestora } = useSessao();
+  const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [processos, setProcessos] = useState<Processo[]>([]);
   const [equipe, setEquipe] = useState<Perfil[]>([]);
 
@@ -46,6 +46,7 @@ export default function Painel() {
       (!fAte || (d !== null && d <= fAte));
   }), [processos, fPessoa, fStatus, fTipo, fCampoData, fDe, fAte]);
 
+  if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
   if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para a gestora do setor.</p><Link href="/">Voltar</Link></main></>;
 

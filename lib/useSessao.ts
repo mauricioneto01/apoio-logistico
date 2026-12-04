@@ -9,6 +9,7 @@ export function useSessao() {
   const router = useRouter();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
 
   useEffect(() => {
     let ativo = true;
@@ -18,15 +19,22 @@ export function useSessao() {
         router.replace("/login");
         return;
       }
-      const { data: p } = await supabase()
+      const { data: p, error } = await supabase()
         .from("perfis")
         .select("*")
         .eq("id", data.user.id)
-        .single();
-      if (ativo) {
+        .maybeSingle();
+      if (!ativo) return;
+      if (error || !p) {
+        setErro(
+          error
+            ? `Não foi possível carregar seu perfil: ${error.message}`
+            : `Seu usuário (${data.user.email}) entrou, mas não tem perfil cadastrado no sistema. Peça à gestora para cadastrar.`
+        );
+      } else {
         setPerfil(p as Perfil);
-        setCarregando(false);
       }
+      setCarregando(false);
     })();
     const { data: sub } = supabase().auth.onAuthStateChange((evento) => {
       if (evento === "SIGNED_OUT") router.replace("/login");
@@ -37,5 +45,5 @@ export function useSessao() {
     };
   }, [router]);
 
-  return { perfil, carregando, ehGestora: perfil?.papel === "gestora" };
+  return { perfil, carregando: carregando || (!perfil && !erro), erro, ehGestora: perfil?.papel === "gestora" };
 }

@@ -7,7 +7,7 @@ import { useSessao } from "@/lib/useSessao";
 import type { Perfil } from "@/lib/tipos";
 
 export default function Equipe() {
-  const { perfil, carregando, ehGestora } = useSessao();
+  const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [equipe, setEquipe] = useState<Perfil[]>([]);
   const [erro, setErro] = useState("");
 
@@ -24,6 +24,7 @@ export default function Equipe() {
     carregar();
   }
 
+  if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
   if (!ehGestora) return <><Topo perfil={perfil} /><main><p>Esta página é só para a gestora do setor.</p><Link href="/">Voltar</Link></main></>;
 

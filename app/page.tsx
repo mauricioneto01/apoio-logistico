@@ -13,7 +13,7 @@ import {
 
 export default function Quadro() {
   const router = useRouter();
-  const { perfil, carregando, ehGestora } = useSessao();
+  const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [processos, setProcessos] = useState<Processo[]>([]);
   const [equipe, setEquipe] = useState<Perfil[]>([]);
   const [erro, setErro] = useState("");
@@ -62,6 +62,7 @@ export default function Quadro() {
     setProcessos((lista) => lista.map((p) => (p.id === id ? (data as Processo) : p)));
   }
 
+  if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
 
   const parados = processos.filter(estaParado).length;

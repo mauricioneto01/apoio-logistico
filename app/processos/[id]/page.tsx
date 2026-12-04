@@ -25,7 +25,7 @@ function tamanho(b: number | null) {
 export default function DetalheProcesso() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { perfil, carregando, ehGestora } = useSessao();
+  const { perfil, carregando, erro: erroSessao, ehGestora } = useSessao();
   const [proc, setProc] = useState<Processo | null>(null);
   const [form, setForm] = useState<Partial<Processo>>({});
   const [anexos, setAnexos] = useState<Anexo[]>([]);
@@ -154,6 +154,7 @@ export default function DetalheProcesso() {
     router.replace("/");
   }
 
+  if (erroSessao) return <><Topo perfil={null} /><main><div className="aviso">{erroSessao}</div></main></>;
   if (carregando || !perfil) return <><Topo perfil={null} /><main className="suave">Carregando...</main></>;
   if (naoEncontrado) return <><Topo perfil={perfil} /><main><p>Processo não encontrado ou sem permissão de acesso.</p><Link href="/">Voltar</Link></main></>;
   if (!proc) return <><Topo perfil={perfil} /><main className="suave">Carregando...</main></>;
