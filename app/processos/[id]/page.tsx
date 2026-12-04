@@ -229,17 +229,18 @@ export default function DetalheProcesso() {
                       const fin = est.status === "finalizado";
                       return (
                         <div key={i.id} className={`item-checklist ${fin ? "feito" : ""}`}>
-                          <span className="texto">{i.texto}</span>
-                          <select value={est.status} className={fin ? "ok" : "pend"}
-                            onChange={(ev) => {
-                              const status = ev.target.value as EstadoItem["status"];
-                              marcar(chave, { status, data: status === "finalizado" ? (est.data ?? new Date().toLocaleDateString("sv-SE")) : null });
-                            }}>
-                            <option value="pendente">Pendente</option>
-                            <option value="finalizado">Finalizado</option>
-                          </select>
-                          <input type="date" title="Data em que foi finalizado" disabled={!fin} value={est.data ?? ""}
-                            onChange={(ev) => marcar(chave, { status: "finalizado", data: ev.target.value || null })} />
+                          <label className="marcar">
+                            <input type="checkbox" checked={fin}
+                              onChange={(ev) => marcar(chave, ev.target.checked
+                                ? { status: "finalizado", data: new Date().toLocaleDateString("sv-SE") }
+                                : { status: "pendente", data: null })} />
+                            <span className="texto">{i.texto}</span>
+                          </label>
+                          {fin && <span className="concluido">Concluído</span>}
+                          <input type="date" title="Data de conclusão (preenchida ao marcar; pode alterar)" value={est.data ?? ""}
+                            onChange={(ev) => marcar(chave, ev.target.value
+                              ? { status: "finalizado", data: ev.target.value }
+                              : { status: fin ? "finalizado" : "pendente", data: null })} />
                         </div>
                       );
                     })}
