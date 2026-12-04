@@ -252,6 +252,15 @@ drop policy if exists historico_ler on public.historico;
 create policy historico_ler on public.historico for select to authenticated
   using (public.pode_acessar_processo(processo_id));
 
+-- Permissões de tabela para usuários logados (projetos novos do Supabase não dão isso automaticamente).
+-- Quem vê o quê continua sendo decidido pelas regras RLS.
+grant usage on schema public to authenticated;
+grant select, update on public.perfis to authenticated;
+grant select, insert, update, delete on public.processos to authenticated;
+grant select, insert, delete on public.anexos to authenticated;
+grant select on public.historico to authenticated;
+grant execute on function public.eh_gestora(), public.pode_acessar_processo(uuid) to authenticated;
+
 revoke execute on function public.eh_gestora() from anon;
 revoke execute on function public.pode_acessar_processo(uuid) from anon;
 
